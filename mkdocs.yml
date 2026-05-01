@@ -1,0 +1,293 @@
+site_name: DSA — A Curriculum That Sticks
+site_description: Data Structures & Algorithms taught from first principles. From-scratch derivations, no black-box library calls, every claim justified.
+site_author: jatinyadav
+
+# Set these to your GitHub username/repo before pushing:
+site_url: https://USERNAME.github.io/dsa/
+repo_url: https://github.com/USERNAME/dsa
+repo_name: USERNAME/dsa
+edit_uri: edit/main/
+
+docs_dir: docs
+site_dir: site
+
+# `docs/` is a directory of symlinks pointing at the curriculum content at the
+# repository root. This keeps the original layout intact while satisfying
+# mkdocs ≥1.6's requirement that docs_dir be a child of the config file's
+# directory. To recreate the symlinks on a fresh clone, run:
+#   ./scripts/setup-docs.sh
+
+exclude_docs: |
+  .git/
+  .github/
+  .claude/
+  __pycache__/
+  *.pyc
+
+theme:
+  name: material
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.tooltips
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    repo: fontawesome/brands/github
+    edit: material/pencil
+    view: material/eye
+  logo: stylesheets/logo.svg
+  favicon: stylesheets/favicon.svg
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: ¶
+      toc_depth: 3
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+plugins:
+  - search:
+      separator: '[\s\-,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])'
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/USERNAME/dsa
+  status:
+    new: Recently added
+    deprecated: Out of date
+
+copyright: >
+  Built with <a href="https://squidfunk.github.io/mkdocs-material/">Material for MkDocs</a>.
+  Voice: TheCherno + ChiliTomatoNoodle. Read <a href="STYLE/">STYLE.md</a> for the depth contract.
+
+nav:
+  - Home: README.md
+  - Master Index: INDEX.md
+  - Depth Contract:
+      - Style Guide: STYLE.md
+      - Master Derivations: MASTER_DERIVATIONS.md
+  - 00 — Foundations:
+      - Overview: 00_foundations/README.md
+      - How To Think (UMPIRE): 00_foundations/01_how_to_think.md
+      - Complexity From First Principles: 00_foundations/02_complexity.md
+      - The 14 Patterns: 00_foundations/03_patterns.md
+      - Recognition Cheat Sheet: 00_foundations/04_recognition.md
+      - DSA In Production: 00_foundations/05_real_world.md
+  - Language Guides:
+      - Overview: language_guides/README.md
+      - C++: language_guides/cpp.md
+      - Python: language_guides/python.md
+      - JavaScript: language_guides/javascript.md
+  - 01 — Arrays & Strings:
+      - Overview: 01_arrays_strings/README.md
+      - Notes:
+          - Array Internals: 01_arrays_strings/notes/01_array_internals.md
+          - Two Pointers: 01_arrays_strings/notes/02_two_pointers.md
+          - Sliding Window: 01_arrays_strings/notes/03_sliding_window.md
+          - Prefix Sums: 01_arrays_strings/notes/04_prefix_sums.md
+          - Strings: 01_arrays_strings/notes/05_strings.md
+      - Problems:
+          - Two Sum: 01_arrays_strings/problems/01_two_sum/README.md
+          - Valid Palindrome: 01_arrays_strings/problems/02_valid_palindrome/README.md
+          - 3Sum: 01_arrays_strings/problems/03_three_sum/README.md
+          - Container With Most Water: 01_arrays_strings/problems/04_container_with_most_water/README.md
+          - Longest Substring Without Repeating: 01_arrays_strings/problems/05_longest_substring/README.md
+          - Subarray Sum Equals K: 01_arrays_strings/problems/06_subarray_sum_k/README.md
+          - Trapping Rain Water: 01_arrays_strings/problems/07_trapping_rain_water/README.md
+          - Minimum Window Substring: 01_arrays_strings/problems/08_minimum_window/README.md
+  - 02 — Hashing:
+      - Overview: 02_hashing/README.md
+      - Notes:
+          - How A Hash Map Actually Works: 02_hashing/notes/01_how_hashing_works.md
+          - Hash Map Patterns: 02_hashing/notes/02_using_hash_maps.md
+          - Set vs Map: 02_hashing/notes/03_hash_set_vs_map.md
+          - Collisions & Attacks: 02_hashing/notes/04_collisions_and_attacks.md
+      - Problems:
+          - Group Anagrams: 02_hashing/problems/01_group_anagrams/README.md
+          - Top K Frequent Elements: 02_hashing/problems/02_top_k_frequent/README.md
+          - Longest Consecutive Sequence: 02_hashing/problems/03_longest_consecutive/README.md
+          - LRU Cache: 02_hashing/problems/04_lru_cache/README.md
+  - 03 — Linked Lists:
+      - Overview: 03_linked_lists/README.md
+      - Notes:
+          - Linked List Internals: 03_linked_lists/notes/01_internals.md
+          - The Dummy Head Pattern: 03_linked_lists/notes/02_dummy_head.md
+          - Fast & Slow Pointers (Floyd's): 03_linked_lists/notes/03_fast_slow.md
+          - In-Place Reverse: 03_linked_lists/notes/04_in_place_reverse.md
+      - Problems:
+          - Reverse Linked List: 03_linked_lists/problems/01_reverse/README.md
+          - Linked List Cycle II: 03_linked_lists/problems/02_cycle_detect/README.md
+          - Merge Two Sorted Lists: 03_linked_lists/problems/03_merge_two_sorted/README.md
+          - Remove Nth From End: 03_linked_lists/problems/04_remove_nth_from_end/README.md
+          - Reorder List: 03_linked_lists/problems/05_reorder_list/README.md
+  - 04 — Stacks & Queues:
+      - Overview: 04_stacks_queues/README.md
+      - Notes:
+          - Stack & Queue Basics: 04_stacks_queues/notes/01_stack_queue_basics.md
+          - The Monotonic Stack: 04_stacks_queues/notes/02_monotonic_stack.md
+          - Deque Tricks: 04_stacks_queues/notes/03_deque_tricks.md
+      - Problems:
+          - Valid Parentheses: 04_stacks_queues/problems/01_valid_parentheses/README.md
+          - Daily Temperatures: 04_stacks_queues/problems/02_daily_temperatures/README.md
+          - Next Greater Element II: 04_stacks_queues/problems/03_next_greater/README.md
+          - Largest Rectangle In Histogram: 04_stacks_queues/problems/04_largest_rectangle/README.md
+          - Sliding Window Maximum: 04_stacks_queues/problems/05_sliding_window_max/README.md
+  - 05 — Trees:
+      - Overview: 05_trees/README.md
+      - Notes:
+          - Tree Basics: 05_trees/notes/01_tree_basics.md
+          - Tree Traversals: 05_trees/notes/02_traversals.md
+          - The BST Invariant: 05_trees/notes/03_bst_invariant.md
+          - Tree Recursion Patterns: 05_trees/notes/04_recursion_patterns.md
+      - Problems:
+          - Maximum Depth Of Binary Tree: 05_trees/problems/01_max_depth/README.md
+          - Invert Binary Tree: 05_trees/problems/02_invert/README.md
+          - Validate BST: 05_trees/problems/03_validate_bst/README.md
+          - Level Order Traversal: 05_trees/problems/04_level_order/README.md
+          - Lowest Common Ancestor: 05_trees/problems/05_lca/README.md
+          - Diameter Of Binary Tree: 05_trees/problems/06_diameter/README.md
+          - Serialize / Deserialize: 05_trees/problems/07_serialize/README.md
+  - 06 — Heaps:
+      - Overview: 06_heaps/README.md
+      - Notes:
+          - Heap Internals: 06_heaps/notes/01_heap_internals.md
+          - The Top-K Pattern: 06_heaps/notes/02_top_k_pattern.md
+          - Two Heaps: 06_heaps/notes/03_two_heaps.md
+      - Problems:
+          - Kth Largest In Array: 06_heaps/problems/01_kth_largest/README.md
+          - K Closest Points To Origin: 06_heaps/problems/02_k_closest/README.md
+          - Merge K Sorted Lists: 06_heaps/problems/03_merge_k_lists/README.md
+          - Find Median From Data Stream: 06_heaps/problems/04_median_stream/README.md
+  - 07 — Graphs:
+      - Overview: 07_graphs/README.md
+      - Notes:
+          - Graph Basics: 07_graphs/notes/01_graph_basics.md
+          - BFS & DFS: 07_graphs/notes/02_bfs_dfs.md
+          - Topological Sort: 07_graphs/notes/03_topo_sort.md
+          - Shortest Paths: 07_graphs/notes/04_shortest_paths.md
+      - Problems:
+          - Number Of Islands: 07_graphs/problems/01_num_islands/README.md
+          - Clone Graph: 07_graphs/problems/02_clone_graph/README.md
+          - Course Schedule: 07_graphs/problems/03_course_schedule/README.md
+          - Word Ladder: 07_graphs/problems/04_word_ladder/README.md
+          - Network Delay Time: 07_graphs/problems/05_network_delay/README.md
+  - 08 — Dynamic Programming:
+      - Overview: 08_dynamic_programming/README.md
+      - Notes:
+          - What DP Actually Is: 08_dynamic_programming/notes/01_what_is_dp.md
+          - The 5-Step DP Framework: 08_dynamic_programming/notes/02_framework.md
+          - 8 Classic DP Patterns: 08_dynamic_programming/notes/03_classic_patterns.md
+          - Space Optimization: 08_dynamic_programming/notes/04_space_optimization.md
+      - Problems:
+          - Climbing Stairs: 08_dynamic_programming/problems/01_climbing_stairs/README.md
+          - House Robber: 08_dynamic_programming/problems/02_house_robber/README.md
+          - Coin Change: 08_dynamic_programming/problems/03_coin_change/README.md
+          - Longest Increasing Subsequence: 08_dynamic_programming/problems/04_lis/README.md
+          - Edit Distance: 08_dynamic_programming/problems/05_edit_distance/README.md
+          - Word Break: 08_dynamic_programming/problems/06_word_break/README.md
+          - Maximum Subarray: 08_dynamic_programming/problems/07_max_subarray/README.md
+  - 09 — Greedy & Backtracking:
+      - Overview: 09_greedy_backtracking/README.md
+      - Notes:
+          - Greedy: 09_greedy_backtracking/notes/01_greedy.md
+          - Backtracking: 09_greedy_backtracking/notes/02_backtracking.md
+      - Problems:
+          - Jump Game: 09_greedy_backtracking/problems/01_jump_game/README.md
+          - Merge Intervals: 09_greedy_backtracking/problems/02_merge_intervals/README.md
+          - Subsets: 09_greedy_backtracking/problems/03_subsets/README.md
+          - Permutations: 09_greedy_backtracking/problems/04_permutations/README.md
+          - Word Search: 09_greedy_backtracking/problems/05_word_search/README.md
+          - N-Queens: 09_greedy_backtracking/problems/06_n_queens/README.md
+  - 10 — Advanced:
+      - Overview: 10_advanced/README.md
+      - Notes:
+          - Trie: 10_advanced/notes/01_trie.md
+          - Union-Find: 10_advanced/notes/02_union_find.md
+          - Bit Manipulation: 10_advanced/notes/03_bit_manipulation.md
+          - Segment Tree: 10_advanced/notes/04_segment_tree.md
+      - Problems:
+          - Implement Trie: 10_advanced/problems/01_implement_trie/README.md
+          - Word Search II: 10_advanced/problems/02_word_search_ii/README.md
+          - Connected Components: 10_advanced/problems/03_connected_components/README.md
+          - Single Number: 10_advanced/problems/04_single_number/README.md
+          - Counting Bits: 10_advanced/problems/05_counting_bits/README.md

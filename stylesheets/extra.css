@@ -1,0 +1,272 @@
+/* DSA Curriculum — custom theme overrides for Material for MkDocs */
+
+/* ============================================================
+   1. Global typography
+   ============================================================ */
+
+:root {
+  --md-text-font: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --md-code-font: "JetBrains Mono", "Fira Code", "SF Mono", Menlo, monospace;
+}
+
+/* Tighter line-height for body text; the curriculum is dense */
+.md-typeset {
+  line-height: 1.65;
+  font-feature-settings: "kern", "liga", "calt", "ss01";
+}
+
+/* Bigger, more confident headings */
+.md-typeset h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 1.2rem;
+  font-size: 2.2rem;
+}
+
+.md-typeset h2 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-typeset h3 {
+  font-weight: 600;
+  margin-top: 1.5rem;
+}
+
+.md-typeset h4 {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Dense paragraphs flow better with tighter top margin */
+.md-typeset p { margin: 0.75rem 0; }
+
+/* ============================================================
+   2. Blockquotes — used heavily for "Owns master derivation #N",
+      problem statements, and template conformance notes
+   ============================================================ */
+
+.md-typeset blockquote {
+  border-left: 3px solid var(--md-accent-fg-color);
+  background: var(--md-default-fg-color--lightest);
+  padding: 0.8rem 1.2rem;
+  margin: 1rem 0;
+  border-radius: 0 0.2rem 0.2rem 0;
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset blockquote > :first-child { margin-top: 0; }
+.md-typeset blockquote > :last-child { margin-bottom: 0; }
+
+/* Nested blockquote (rare) */
+.md-typeset blockquote blockquote {
+  border-left-color: var(--md-default-fg-color--light);
+  background: transparent;
+}
+
+/* ============================================================
+   3. Code blocks
+   ============================================================ */
+
+.md-typeset code {
+  font-size: 0.85em;
+  padding: 0.15em 0.4em;
+  border-radius: 0.2rem;
+}
+
+.md-typeset pre > code {
+  font-size: 0.82em;
+  line-height: 1.55;
+  padding: 1rem 1.2rem;
+}
+
+/* Inline code in headings stays prominent */
+.md-typeset h1 code,
+.md-typeset h2 code,
+.md-typeset h3 code,
+.md-typeset h4 code {
+  font-size: 0.9em;
+  background: var(--md-default-fg-color--lightest);
+}
+
+/* Code copy button — softer */
+.md-clipboard {
+  color: var(--md-default-fg-color--lighter);
+}
+
+/* ============================================================
+   4. Tables — pad them out, the curriculum has lots of comparison
+      tables
+   ============================================================ */
+
+.md-typeset table:not([class]) {
+  font-size: 0.82rem;
+  border-radius: 0.3rem;
+  overflow: hidden;
+  border: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--md-default-fg-color--lightest);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+}
+
+.md-typeset table:not([class]) td {
+  padding: 0.55rem 0.9rem;
+  border-color: var(--md-default-fg-color--lightest);
+}
+
+.md-typeset table:not([class]) tr:hover {
+  background: var(--md-default-fg-color--lightest);
+  transition: background 80ms;
+}
+
+/* ============================================================
+   5. Mermaid diagrams — center, add subtle background
+   ============================================================ */
+
+.md-typeset .mermaid {
+  text-align: center;
+  margin: 1.5rem auto;
+  padding: 1rem;
+  background: var(--md-default-bg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.md-typeset .mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ============================================================
+   6. Admonitions — softer borders, more readable
+   ============================================================ */
+
+.md-typeset .admonition,
+.md-typeset details {
+  border-radius: 0.3rem;
+  font-size: 0.78rem;
+  box-shadow: none;
+  border-width: 0 0 0 4px;
+}
+
+.md-typeset .admonition-title,
+.md-typeset summary {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* ============================================================
+   7. Navigation polish
+   ============================================================ */
+
+/* Subtle active-page highlight */
+.md-nav__link--active {
+  font-weight: 600;
+  color: var(--md-accent-fg-color);
+}
+
+/* Section headers in left nav */
+.md-nav__title {
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Make the top tabs feel substantial */
+.md-tabs__link {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.md-tabs__link--active {
+  opacity: 1;
+  font-weight: 600;
+}
+
+/* ============================================================
+   8. Subtle "depth contract" callout for blockquotes that start
+      a file — "Conforms to TEMPLATES/..." or "Owns master..."
+   ============================================================ */
+
+/* A `.depth-callout` class is added by injecting into specific blockquotes */
+/* But for now, the first blockquote of every page gets a special look: */
+.md-typeset > blockquote:first-of-type {
+  background: linear-gradient(
+    135deg,
+    var(--md-accent-fg-color--transparent),
+    var(--md-default-fg-color--lightest)
+  );
+  border-left-color: var(--md-accent-fg-color);
+  font-style: italic;
+}
+
+/* ============================================================
+   9. Print-friendly tweaks for "save curriculum to PDF" use-case
+   ============================================================ */
+
+@media print {
+  .md-typeset .mermaid,
+  .md-typeset table {
+    page-break-inside: avoid;
+  }
+  .md-header,
+  .md-tabs,
+  .md-sidebar,
+  .md-footer,
+  .md-clipboard {
+    display: none !important;
+  }
+  .md-content {
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+/* ============================================================
+   10. Anchor links on headings — fade in on hover
+   ============================================================ */
+
+.md-typeset .headerlink {
+  opacity: 0;
+  transition: opacity 120ms;
+  margin-left: 0.4em;
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset h1:hover .headerlink,
+.md-typeset h2:hover .headerlink,
+.md-typeset h3:hover .headerlink,
+.md-typeset h4:hover .headerlink,
+.md-typeset h5:hover .headerlink,
+.md-typeset h6:hover .headerlink {
+  opacity: 0.5;
+}
+
+/* ============================================================
+   11. Subtle hover on cross-references (internal links)
+   ============================================================ */
+
+.md-typeset a {
+  color: var(--md-accent-fg-color);
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 100ms;
+}
+
+.md-typeset a:hover {
+  text-decoration-color: var(--md-accent-fg-color);
+  text-decoration-line: underline;
+}
+
+/* External-link arrows kept default; not overriding */
