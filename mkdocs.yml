@@ -2,10 +2,9 @@ site_name: DSA — A Curriculum That Sticks
 site_description: Data Structures & Algorithms taught from first principles. From-scratch derivations, no black-box library calls, every claim justified.
 site_author: jatinyadav
 
-# Set these to your GitHub username/repo before pushing:
-site_url: https://USERNAME.github.io/dsa/
-repo_url: https://github.com/USERNAME/dsa
-repo_name: USERNAME/dsa
+site_url: https://imjattin.github.io/dsa/
+repo_url: https://github.com/imjattin/dsa
+repo_name: imjattin/dsa
 edit_uri: edit/main/
 
 docs_dir: docs
@@ -131,14 +130,14 @@ extra:
   generator: false
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/USERNAME/dsa
+      link: https://github.com/imjattin/dsa
   status:
     new: Recently added
     deprecated: Out of date
 
 copyright: >
   Built with <a href="https://squidfunk.github.io/mkdocs-material/">Material for MkDocs</a>.
-  Voice: TheCherno + ChiliTomatoNoodle. Read <a href="STYLE/">STYLE.md</a> for the depth contract.
+  Voice: Read <a href="STYLE/">STYLE.md</a> for the depth contract.
 
 nav:
   - Home: README.md

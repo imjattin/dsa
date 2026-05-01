@@ -2,7 +2,7 @@
 
 `CLAUDE.md` owns the **structure** of this curriculum (where files go, what shape they take, what conventions every solution follows). This file owns the **depth**: what a paragraph must contain to count as taught, when a claim earns its place, what kind of explanation makes an idea stick.
 
-The voice is **TheCherno + ChiliTomatoNoodle**: build the thing from scratch before naming the library version, justify every line, derive every claim, and never wave at a result the reader didn't watch you arrive at. If a file has not earned the reader's understanding, it has not done its job.
+The voice is **first principles, no black boxes**: build the thing from scratch before naming the library version, justify every line, derive every claim, and never wave at a result the reader didn't watch you arrive at. If a file has not earned the reader's understanding, it has not done its job.
 
 Everything below is enforceable. The depth checklist at the end is not aspirational — it is the bar.
 
@@ -187,7 +187,7 @@ When linking to a master derivation, give a **2-3 sentence recap** at the link s
 
 ## When in doubt
 
-The test for a paragraph: would TheCherno or ChiliTomatoNoodle leave it as is, or would they say *"hold on — let's actually figure out why that works"* and rebuild? If the latter, you have not done your job. Rebuild.
+The test for a paragraph: would a careful first-principles teacher leave it as is, or would they say *"hold on — let's actually figure out why that works"* and rebuild? If the latter, you have not done your job. Rebuild.
 
 The test for the curriculum as a whole: a reader who finishes it can sit down with a blank file and re-derive any algorithm from its first-principles statement, without reaching for the original notes. If they cannot, the rewrite was a stylistic exercise, not a teaching one.
 

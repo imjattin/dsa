@@ -35,7 +35,7 @@ The site URL placeholder in `mkdocs.yml` (`https://USERNAME.github.io/dsa/`) and
 
 ## The depth contract
 
-The curriculum is being rewritten end-to-end at a strict depth standard (TheCherno + ChiliTomatoNoodle voice: from-scratch derivations, no black-box library calls, every claim justified). Before authoring or editing any content file, read these in order:
+The curriculum is being rewritten end-to-end at a strict depth standard (first-principles voice: from-scratch derivations, no black-box library calls, every claim justified). Before authoring or editing any content file, read these in order:
 
 1. **`STYLE.md`** — the depth standard. Voice principles, the depth checklist every file must pass, the glossary of recurring proof techniques, forbidden phrasings.
 2. **`MASTER_DERIVATIONS.md`** — index of 17 canonical proofs. Each lives in one file and is *linked*, never re-derived, by consumers.
