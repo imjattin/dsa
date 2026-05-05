@@ -4,9 +4,9 @@
 
 ## What this concept is
 
-This file answers the question: *I have a hash map. Now what do I actually *do* with it in a problem?* The taxonomy below names the eight idiomatic uses that cover almost every hash-map problem you'll meet, with the load-bearing reason each one works and the conditions under which to reach for it.
+You have a hash map. Now what do you actually *do* with it in a problem? The taxonomy below names the eight idiomatic uses that cover almost every hash-map problem you'll meet, with the load-bearing reason each one works and the conditions under which to reach for it.
 
-The hash map's core power — O(1) expected get/set — is featureless in the abstract. The skill is mapping a problem's "I need to know X about position Y" to one of the eight shapes below. After that, the hash map is just bookkeeping.
+The hash map's core power — O(1) expected get/set — is featureless in the abstract. The real skill is mapping a problem's "I need to know X about position Y" to one of the eight shapes below. After that, the hash map is just bookkeeping.
 
 ## First-principles construction
 
@@ -14,13 +14,15 @@ Every hash-map use case is one of two questions: *"have I seen X before?"* or *"
 
 ## The invariant
 
-The invariant for hash-map usage is shared across all eight idioms: at the top of every iteration of the main loop, the map summarizes some property of *every position seen so far* in the input — the per-idiom interpretation of "summarize" varies, but the temporal scope (positions before the current one) is consistent.
+The invariant for hash-map usage is shared across all eight idioms: at the top of every iteration of the main loop, the map summarizes some property of *every position seen so far* in the input. The per-idiom interpretation of "summarize" varies, but the temporal scope (positions before the current one) stays the same.
 
-This invariant is what makes "lookup before insert" the universal correctness rule: the lookup probes the map in its summary-of-the-past form; the insert updates it for the next iteration. Inserting first would make the lookup see the current position, which the invariant excludes.
+This invariant is what makes "lookup before insert" the universal correctness rule. The lookup probes the map in its summary-of-the-past form; the insert updates it for the next iteration. If you inserted first, the lookup would see the current position, which the invariant excludes.
 
 ## Mechanics with a trace — the eight idioms
 
-### 1. "Have I seen this value?" — set-membership
+### 1. "Have I seen this exact value already?" — set membership
+
+You're walking through an array and want to know whether the current value has shown up earlier. Keep a set of values seen so far; before processing each new value, ask the set; then add the value.
 
 ```python
 seen = set()
@@ -32,9 +34,11 @@ return False
 
 **Invariant:** `seen` contains every value from `arr[0..i)` at the top of iteration `i`.
 
-**Use cases:** find duplicate, validate uniqueness, "first duplicate."
+**Use cases:** find any duplicate, validate uniqueness, "first duplicate."
 
-### 2. "What's the count of each value?" — frequency map
+### 2. "How many times does each value appear?" — frequency map
+
+You have a sequence (array, string, stream of events) and want to know how often each distinct value occurs. Build a hash map from value → count: walk the sequence once, incrementing the count for each value as you see it. After the pass, you can answer "most frequent," "appears exactly once," "appears at least K times" in O(1) per query.
 
 ```python
 from collections import Counter
@@ -45,7 +49,9 @@ counts = Counter(arr)               # {value: count}
 
 `Counter(arr)` is a one-liner that builds the map in O(n) — internally a `dict` subclass with default 0 (see [`language_guides/python.md`](../../language_guides/python.md) for internals).
 
-### 3. "Group items by a derived key" — group-by
+### 3. "Which items belong together by some derived property?" — group-by
+
+You have a collection of items and a rule that decides which ones are "the same" (anagrams of each other, points with the same row, users in the same city). Compute a *canonical key* per item, then put items with the same key into the same bucket of a hash map from key → list-of-items.
 
 ```python
 groups = {}
@@ -54,11 +60,13 @@ for s in strings:
     groups.setdefault(key, []).append(s)
 ```
 
-**Use cases:** Group Anagrams, "find pairs of equal *something*", graph isomorphism by canonical label.
+**Use cases:** Group Anagrams, "find pairs of equal *something*," graph isomorphism by canonical label.
 
-The choice of *derived key* is the load-bearing decision. For anagrams, the invariant captured is "same multiset of characters" — sorted string is one canonical form; tuple of character counts is another. Both work; the count-tuple is faster (O(L) vs O(L log L)).
+The choice of *derived key* is the load-bearing decision. For anagrams, the property you're capturing is "same multiset of characters" — sorted string is one canonical form; tuple of character counts is another. Both work; the count-tuple is faster (O(L) vs O(L log L)).
 
-### 4. "Index by a property" — secondary index
+### 4. "I need to look something up by a field that isn't its position." — secondary index
+
+You have a list of objects and you need to fetch one repeatedly by some attribute (`user.id`, `order.uuid`, anything other than position in the list). Without a map, every lookup is an O(n) scan. Build a map from attribute → object once; from then on every lookup is O(1).
 
 ```python
 by_id = {user.id: user for user in users}    # built once, queried many
@@ -67,7 +75,9 @@ record = by_id[some_id]                       # O(1) instead of O(n) scan
 
 **Use cases:** in-memory equivalent of a database index. Build-once, query-many.
 
-### 5. "Cache expensive computations" — memoization
+### 5. "I keep recomputing the same expensive thing." — memoization
+
+You're calling a deterministic function with the same arguments many times (typical of recursive solutions with overlapping subproblems, or of expensive parses or network calls inside a loop). Wrap the function with a cache: on call, check whether the input is already a key; if so, return the cached output; if not, compute, store, and return.
 
 ```python
 cache = {}
@@ -80,9 +90,11 @@ def f(x):
 # Or: @functools.lru_cache(None) — see language_guides/python.md
 ```
 
-**Use cases:** DP top-down, branch-and-bound with repeated subproblems, web request caches.
+**Use cases:** top-down dynamic programming, branch-and-bound with repeated subproblems, web request caches.
 
-### 6. "Two-pass: build then query"
+### 6. "I can't decide per-position until I've seen the whole input." — two-pass build then query
+
+Some questions can't be answered in one pass because the answer for position `i` depends on data from positions you haven't visited yet. Solution: pass 1 builds the summary; pass 2 walks the input again and uses the summary to answer.
 
 ```python
 counts = Counter(arr)               # pass 1: build
@@ -90,11 +102,13 @@ for x in arr:                       # pass 2: query
     if counts[x] > 1: ...
 ```
 
-**Use cases:** "find first non-repeating character" (pass 1: counts; pass 2: walk and emit first count-1), "longest substring with all chars appearing K+ times."
+**Use cases:** "find first non-repeating character" (pass 1: counts; pass 2: walk and emit the first count-1), "longest substring with all chars appearing K+ times."
 
-The key insight: the *second pass needs information not available during the first pass* (you can't know "is this the *first* non-repeating?" until you've seen the whole string). Decomposing into build-then-query is often cleaner than trying to do both in one pass.
+The key insight: the *second pass needs information not available during the first pass*. You can't know "is this the *first* non-repeating?" until you've seen the whole string. Decomposing into build-then-query is often cleaner than trying to do both in one pass.
 
-### 7. "Prefix-based running state + hash" — prefix sums
+### 7. "Find a subarray with a target sum / XOR / property." — prefix sums plus hash
+
+You want to find or count subarrays whose sum equals some `k`. A running prefix sum reduces the question "does subarray `arr[i..j]` sum to k?" to "does `prefix[j] - prefix[i] = k`?" — and that's just "have I previously seen a prefix equal to `prefix[j] - k`?", which a hash map answers in O(1).
 
 ```python
 prefix = 0
@@ -109,7 +123,9 @@ for x in arr:
 
 This is the [prefix-sum-plus-hash idiom from `01_arrays_strings/notes/04_prefix_sums.md`](../../01_arrays_strings/notes/04_prefix_sums.md#mechanics-with-a-trace--subarray-sum-equals-k). The hash sidesteps the [monotonicity requirement](../../01_arrays_strings/notes/03_sliding_window.md#the-monotonicity-requirement) that would disqualify a sliding window for negative-value inputs.
 
-### 8. "Rolling state hash" — windowed hashable state
+### 8. "Does this window match a target multiset?" — rolling hashable state
+
+You're sliding a window of fixed size over a string and want to know whether the window's contents match some target (an anagram, a permutation, a count vector). Maintain a hashable summary of the window's contents (a frozen tuple of counts, or a rolling polynomial hash) and compare it to the target's summary in O(1).
 
 ```python
 # Find anagram of t in s — sliding window with count-vector key
@@ -118,9 +134,9 @@ target = tuple(Counter(t).get(chr(i + ord('a')), 0) for i in range(26))
 # slide and update counts; compare tuple equality with target
 ```
 
-**Use cases:** "anagram in string", "repeated substrings of length K" (Rabin-Karp on hashes), "find all permutations of t in s."
+**Use cases:** "anagram in string," "repeated substrings of length K" (Rabin-Karp on hashes), "find all permutations of t in s."
 
-The hashable representation of the window's *contents* (not its length or sum) lets you compare windows in O(1) of bucket size after computing the hash.
+The hashable representation of the window's *contents* (not its length or sum) lets you compare windows in O(1) after computing the hash.
 
 ## Why correct (the universal lookup-before-insert rule)
 
@@ -128,10 +144,10 @@ Each idiom maintains an invariant of the form "the map summarizes positions befo
 
 Two specific cases where the order matters mechanically:
 
-- **Two Sum.** Lookup `seen[target - x]` *before* `seen[x] = i`. Otherwise on `nums = [3], target = 6`, the lookup finds the just-inserted `seen[3] = 0` and returns `[0, 0]` — using one index twice.
-- **Subarray Sum K with K = 0.** Lookup `seen[prefix - 0] = seen[prefix]` *before* `seen[prefix] += 1`. Otherwise the lookup finds the just-recorded prefix and counts the empty subarray ending at the current position.
+- **Two Sum.** Look up `seen[target - x]` *before* writing `seen[x] = i`. Otherwise on `nums = [3], target = 6`, the lookup finds the just-inserted `seen[3] = 0` and returns `[0, 0]` — using one index twice.
+- **Subarray Sum K with K = 0.** Look up `seen[prefix - 0] = seen[prefix]` *before* doing `seen[prefix] += 1`. Otherwise the lookup finds the just-recorded prefix and counts the empty subarray ending at the current position.
 
-The invariant always says "positions strictly before the current one"; the order enforces the strictly.
+The invariant always says "positions strictly before the current one"; the order is what enforces the *strictly*.
 
 ## Why fast — single pass plus O(1) per operation
 
@@ -149,13 +165,13 @@ for c in s:
     counts[ord(c) - ord('a')] += 1
 ```
 
-In tight loops, this matters. The reason: array indexing is one CPU instruction; hash-map access is dozens (hashing, modulo, bucket dereference, equality check, possibly cache miss).
+In tight loops, this matters. The reason: array indexing is one CPU instruction; hash-map access is dozens (hash the key, take modulo, dereference the bucket, run the equality check, possibly miss the cache).
 
 ## Recognition triggers
 
-- "First duplicate" / "any duplicate" — set-membership (idiom #1).
+- "First duplicate" / "any duplicate" — set membership (idiom #1).
 - "K most frequent" / "anagram" / "histogram" — frequency map (#2).
-- "Group X by Y" — group-by with derived key (#3).
+- "Group X by Y" — group-by with a derived key (#3).
 - "Look up by ID / name / something other than position" — secondary index (#4).
 - "Recursive function with overlapping subproblems" — memoization (#5).
 - "Need information from the whole input before deciding per-position" — two-pass (#6).
@@ -165,25 +181,25 @@ In tight loops, this matters. The reason: array indexing is one CPU instruction;
 ## Pitfalls
 
 **Forgetting to seed `count[0] = 1` in idiom #7.**
-*Why:* the empty prefix has sum 0; without the seed, subarrays *starting at index 0* are uncounted. *What to do:* always seed.
+*Why:* the empty prefix has sum 0; without the seed, subarrays *starting at index 0* never get counted. *What to do:* always seed.
 
 **Default-value confusion.**
-*Why:* `m[k]` raises `KeyError` in Python's `dict`; returns 0 in `Counter`; returns `undefined` in JS Object lookup; auto-creates in `defaultdict`. The semantics differ subtly. *What to do:* pick one approach per language and stick with it. Python: `defaultdict(int)` for counts, `dict.get(k, default)` otherwise.
+*Why:* `m[k]` raises `KeyError` in Python's `dict`; returns 0 in `Counter`; returns `undefined` in JS Object lookup; auto-creates the key in `defaultdict`. The semantics differ subtly. *What to do:* pick one approach per language and stick with it. Python: `defaultdict(int)` for counts, `dict.get(k, default)` otherwise.
 
 **Iteration order assumptions (especially across languages).**
-*Why:* Python `dict` is insertion-ordered (3.7+); C++ `unordered_map` order is unspecified; Java `HashMap` order is unspecified. *What to do:* never rely on iteration order without checking the language guarantee.
+*Why:* Python `dict` is insertion-ordered (3.7+); C++ `unordered_map` order is unspecified; Java `HashMap` order is unspecified. *What to do:* never rely on iteration order without checking your language's guarantee.
 
 **Reading a key while writing it (concurrent modification).**
 *Why:* Java `HashMap` under concurrent writes can produce infinite loops in older versions. Python's `dict` raises `RuntimeError` if mutated during iteration. *What to do:* don't mutate while iterating; if you must, use the language's concurrent variants (`ConcurrentHashMap`, `OrderedDict.move_to_end`, etc.).
 
-**Mixing key types in JS Object.**
+**Mixing key types in a JS Object.**
 *Why:* `Object` coerces all keys to strings. `obj[1]` and `obj["1"]` are the same. *What to do:* use `Map` for non-string keys, or stringify intentionally and consistently.
 
 ## Real-world
 
 Almost every database uses hash maps internally — buffer pools (caching disk pages), query plan caches (caching parsed plans), result caches (caching query outputs), deduplication during joins. Every web framework uses hash maps for routing tables (path → handler), header storage (name → value), request parameters. Every compiler uses hash maps for symbol tables (name → declaration), type interning (canonical type → instance), constant pools. Every machine-learning runtime uses hash maps for tensor name lookups, op registries, gradient caches.
 
-The hash map is not just a data structure — it's the **glue** that holds modern software together. Most of the time, when you reach for "have I seen X?" or "what's associated with X?", you've found another instance of one of these eight idioms.
+The hash map isn't just a data structure — it's the **glue** that holds modern software together. Most of the time, when you reach for "have I seen X?" or "what's associated with X?", you've found another instance of one of these eight idioms.
 
 ## Cross-references
 
