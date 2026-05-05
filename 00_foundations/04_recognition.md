@@ -4,17 +4,15 @@
 
 ## What this file is
 
-This file answers the question: *given a problem statement I've never seen, what's the fastest way to converge on the right approach?* By the end, you should be able to read constraints + the first phrase of a problem and have a short list of likely patterns in mind before even understanding the full statement.
-
-Recognition is the bottleneck most aspiring problem-solvers don't realize they have. Knowing the algorithms isn't enough; you have to *match* them to problems. This file is the constraint-to-complexity-to-pattern lookup that makes the matching mechanical.
+This file is a lookup table, not a lesson. When you're mid-problem and stuck on which approach to use, this is the file to open. Skim the left column for your constraint or the phrase in the problem, and read across. The deep explanations live in the module notes — those module links are at the end of each row.
 
 ## First-principles intuition
 
 The problem-setter has a target complexity in mind. They chose `n ≤ 10⁵` because they wanted you to write `O(n log n)`. They chose `n ≤ 20` because they wanted bitmask DP. They chose "longest substring without repeating" because they wanted sliding window. **Constraints leak intent.** Phrasings leak intent. Read those first; the algorithm is mostly already chosen.
 
-The 10⁸ ops/sec budget is the conversion factor: an algorithm that runs in `T(n)` ops finishes in `T(n) / 10⁸` seconds at standard speed. Time limit is usually 1 second, occasionally up to 4. Multiply your candidate complexity at `n` and check.
+The 10⁸ ops/sec budget is your conversion factor: an algorithm that runs in `T(n)` ops finishes in `T(n) / 10⁸` seconds at standard speed. Time limit is usually 1 second, occasionally up to 4. Multiply your candidate complexity at `n` and check.
 
-This file is mostly tables and one-line derivations. It exists to be **fast to consult mid-problem**, not to be read end-to-end on first sight.
+This file is mostly tables and one-line derivations. It's built to be **fast to consult mid-problem**, not to be read end-to-end on first sight.
 
 ## The formal table — constraint to required complexity
 
@@ -36,42 +34,44 @@ A few specific constants: `2²⁰ = 1,048,576`. `log₂(10⁹) ≈ 30`. `√(10�
 
 ## Phrasing → pattern
 
+Pattern names that aren't self-explanatory get a one-line gloss in parentheses so you don't have to chase a definition mid-problem.
+
 | Phrase | Translation | First-instinct pattern | Why this match |
 |---|---|---|---|
-| "longest substring with at most K distinct" | variable window with a count map | **sliding window** | Property "≤ K distinct" is monotone in window length |
+| "longest substring with at most K distinct" | variable window with a count map | **sliding window** (grow the window's right end, shrink the left end when a condition breaks) | Property "≤ K distinct" is monotone in window length |
 | "longest substring without repeating" | variable window with a presence map | **sliding window + map** | "No repeats" is monotone in length |
 | "shortest subarray with sum ≥ K" (positives) | variable window | **sliding window** | Sum is monotone with non-negative values |
-| "subarray sum equals K" (any signs) | prefix-difference identity | **prefix sums + hash** | Sliding window fails on negatives |
+| "subarray sum equals K" (any signs) | prefix-difference identity | **prefix sums + hash** (running totals stored in a map so any range sum is one subtraction) | Sliding window fails on negatives |
 | "two numbers that sum to target" | "have I seen the complement?" | **hash map** (or sort + two pointers) | Output indices → can't sort if the problem returns indices |
 | "three numbers that sum to zero" | fix one, solve 2-sum | **sort + two pointers** | Sort buys monotonicity for the inner two |
-| "kth largest / smallest" | partial order | **heap of size k** or **quickselect** | Don't fully sort if you only need top-K |
-| "top K frequent" | hash to count, then partial sort | **hash + heap** or **bucket sort** | Counts are bounded, enables bucketing |
+| "kth largest / smallest" | partial order | **heap of size k** or **quickselect** (partition-based selection — average O(n)) | Don't fully sort if you only need top-K |
+| "top K frequent" | hash to count, then partial sort | **hash + heap** or **bucket sort** (when keys are small integers, group them into buckets — O(n)) | Counts are bounded, enables bucketing |
 | "merge K sorted lists" | k-way merge | **min-heap** | Heap finds the next-smallest across K streams in O(log K) |
 | "median of data stream" | running median | **two heaps** | Min-heap for upper half, max-heap for lower half |
-| "next greater element" | nearest-future-larger | **monotonic stack** | Each element pushed/popped once → O(n) amortized |
+| "next greater element" | nearest-future-larger | **monotonic stack** (a stack kept in sorted order — each push pops anything that breaks the order) | Each element pushed/popped once → O(n) amortized |
 | "largest rectangle in histogram" | bounded by smallest in range | **monotonic stack** | Same amortized bound; sentinels handle boundaries |
 | "valid parentheses" | nested matching | **stack** | LIFO matches the natural pairing |
-| "number of islands" | connected regions in grid | **BFS / DFS / Union-Find** | Pick by problem flavor (mutation OK? grid bounded? streaming?) |
-| "shortest path unweighted" | min hops | **BFS** | First-reach via shortest path |
-| "shortest path weighted (non-negative)" | min sum | **Dijkstra** | Greedy correctness needs non-negative weights |
-| "shortest path with negatives" | min sum | **Bellman-Ford** | Relaxation works for negatives; detects negative cycles |
-| "course schedule / task ordering" | DAG | **topological sort** | Cycle ⇒ no valid order; Kahn's detects this for free |
-| "min/max cost / count of ways" | optimal substructure + overlap | **DP** | Memoize / tabulate the recurrence |
+| "number of islands" | connected regions in grid | **BFS / DFS / Union-Find** (a data structure for tracking which items belong to the same group) | Pick by problem flavor (mutation OK? grid bounded? streaming?) |
+| "shortest path unweighted" | min hops | **BFS** (breadth-first search — explore by distance from the start) | First-reach via shortest path |
+| "shortest path weighted (non-negative)" | min sum | **Dijkstra's algorithm** (BFS with a priority queue, for shortest paths in weighted graphs) | Greedy correctness needs non-negative weights |
+| "shortest path with negatives" | min sum | **Bellman-Ford** (handles negative edges; relaxes all edges n times) | Relaxation works for negatives; detects negative cycles |
+| "course schedule / task ordering" | DAG | **topological sort** (ordering tasks so every dependency comes before what needs it) | Cycle ⇒ no valid order; Kahn's algorithm detects this for free |
+| "min/max cost / count of ways" | optimal substructure + overlap | **DP** (dynamic programming — solve once, reuse the answer) | Memoize / tabulate the recurrence |
 | "longest common / increasing subseq" | sequence alignment | **DP** | 2D table (LCS) or 1D + binary search (LIS) |
-| "all permutations / combinations" | enumerate solutions | **backtracking** | Try / undo; pruning reduces real-world cost |
+| "all permutations / combinations" | enumerate solutions | **backtracking** (try a choice, recurse, undo it on the way back) | Try / undo; pruning reduces real-world cost |
 | "N-queens / sudoku" | constraint satisfaction | **backtracking + pruning** | The pruning is what makes it tractable |
 | "k closest points to origin" | partial order by distance | **heap** | Same shape as top-K |
-| "find duplicate in [1, N+1]" | cycle in mapping | **fast / slow pointers** | Treat array as a function `f(i) = a[i]`; cycle marks duplicate |
+| "find duplicate in [1, N+1]" | cycle in mapping | **fast / slow pointers** (two pointers moving at different speeds; they meet inside any cycle) | Treat array as a function `f(i) = a[i]`; cycle marks duplicate |
 | "trapping rain water" | bounded by max-left and max-right | **two pointers with running maxes** | Process the side with the smaller bound (it's dominated) |
 | "implement LRU cache" | recency + O(1) | **hash + doubly linked list** | Hash for O(1) lookup; DLL for O(1) recency reorder |
-| "word search in grid" | path enumeration | **DFS + backtracking** | Mark visited; unmark on return |
+| "word search in grid" | path enumeration | **DFS + backtracking** (depth-first search — go deep first, undo on the way back) | Mark visited; unmark on return |
 | "regex / wildcard match" | string + state | **DP or recursion + memo** | State is `(string index, pattern index)` |
 | "minimum window substring" | smallest containing all | **sliding window with counts** | Use a `formed` counter to avoid map equality checks |
 | "serialize / deserialize tree" | tree → string → tree | **DFS pre-order + null markers** | Pre-order with sentinels uniquely encodes the structure |
 | "lowest common ancestor" | meet point of two paths | **DFS** | Single-pass post-order returns the LCA |
-| "minimum spanning tree" | connect all with min weight | **Kruskal (Union-Find) or Prim (heap)** | Both run in O(E log V) |
-| "find articulation points / bridges" | critical vertices/edges | **DFS with low-link values** | Tarjan's algorithm |
-| "max flow / min cut" | flow networks | **Edmonds-Karp / Dinic's** | Augmenting paths via BFS or DFS |
+| "minimum spanning tree" | connect all with min weight | **Kruskal (Union-Find) or Prim (heap)** (two ways to greedily build the cheapest connecting tree) | Both run in O(E log V) |
+| "find articulation points / bridges" | critical vertices/edges | **DFS with low-link values** (Tarjan's algorithm — track the earliest reachable ancestor) | Tarjan's algorithm |
+| "max flow / min cut" | flow networks | **Edmonds-Karp / Dinic's** (push flow along shortest augmenting paths until none remain) | Augmenting paths via BFS or DFS |
 
 ## Data structure given → first instinct
 
@@ -102,7 +102,7 @@ These are the *signal phrases* that should make a pattern light up before you fi
 - **"min cost / max value of"** → DP (cost) or greedy (if exchange argument applies)
 - **"connected"** → DFS / BFS / Union-Find
 - **"single number" / "appearing once"** → bit manipulation (XOR)
-- **"prefix" / "starts with"** → trie
+- **"prefix" / "starts with"** → trie (a tree of characters; each path from the root spells a stored string)
 
 ## Canonical examples and counterexamples
 
@@ -110,7 +110,7 @@ These are the *signal phrases* that should make a pattern light up before you fi
 *"Find the longest substring with property X. n ≤ 10⁵."* The constraint forbids `O(n²)`; the phrasing forbids prefix sums (it's about *length*, not sum). Sliding window is essentially forced.
 
 **Canonical: re-read the problem when patterns conflict.**
-*"Find two numbers that sum to target. Return values."* Looks like Two Sum. But "return values" means we *can* sort. Sorted + two pointers is now in play, beating hash on space.
+*"Find two numbers that sum to target. Return values."* Looks like Two Sum. But "return values" means you *can* sort. Sorted + two pointers is now in play, beating hash on space.
 
 **Counterexample: phrase says one thing, constraint says another.**
 *"All permutations of n. n ≤ 100."* Phrase says backtracking (`n!`). Constraint forbids it (`100!` is astronomical). Resolution: probably "next permutation" or "permutation rank," which has linear / log algorithms — re-read for the actual question.
