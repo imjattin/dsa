@@ -2,154 +2,193 @@
 
 > Conforms to `TEMPLATES/module_note.md`. Owns master derivation #11 (exchange argument template for greedy correctness).
 
-## What this concept is
+## Start with a failure
 
-A **greedy algorithm** repeatedly makes the **locally optimal choice** and *hopes* the local choices add up to a globally optimal solution. When greedy works, it beats DP by orders of magnitude (O(n log n) vs. O(n²) typical) and produces simpler code. When it doesn't, greedy is *silently wrong* — gives a plausible but suboptimal answer with no error.
+Coin change with denominations `[1, 3, 4]`, target = 6. Greedy says: pick the largest coin that fits. So pick 4, then 1, 1, 1 — total 4 coins. The optimal answer: pick 3, then 3 — 2 coins. Greedy got it wrong by 100%.
 
-The skill is recognizing when greedy applies. The two structural conditions: the **greedy choice property** (a global optimum can include the local-optimal choice) and **optimal substructure** (after the choice, the remaining problem is smaller of the same kind). When both hold, greedy is correct; when either fails, greedy is wrong.
+Greedy doesn't always work. The trick is knowing when it does — and when to use DP instead. This file explains the difference.
 
-This file owns master derivation #11 — the **exchange argument template** for proving greedy correctness. It's a structural argument: assume an optimal solution differs from greedy's choice, and show that swapping greedy's choice into the optimal doesn't worsen the objective. This template is reusable across activity selection, Huffman, Dijkstra, MST algorithms, and many others.
+## What greedy is
 
-## First-principles construction
+A greedy algorithm walks the input once, and at every step picks whatever looks best *right now* — the locally best move, with no backtracking, no second-guessing. When greedy is correct, it beats DP by a wide margin (typically O(n log n) instead of O(n²) or worse) and the code is half the length. When greedy is wrong, it's *silently* wrong — you get a plausible-looking answer that's just worse than the optimum, with no error message.
 
-Greedy is the simplest search strategy: pick the locally best option at each step; never revisit. The art is defining "locally best" so that the local optimum is provably part of *some* global optimum.
+The skill is recognizing when greedy applies. Two structural conditions need to hold:
+
+1. **The greedy choice property.** There exists *some* globally optimal solution that includes the locally best choice. (Not every optimum — just at least one.)
+2. **Optimal substructure.** Once you commit to that local choice, the leftover problem is a smaller instance of the same shape, and solving it optimally combined with the local choice gives a global optimum.
+
+When both hold, greedy is correct. When either fails, greedy is wrong. The next section gives you the test for proving they hold — it's called the swap test, or more formally the exchange argument.
+
+## The swap test (exchange argument) — master derivation #11 <a id="the-exchange-argument-template"></a>
+
+To prove greedy is correct, take any optimal solution that differs from greedy at some step. Show that you can swap greedy's choice into that solution without making it worse. If you can always do that swap, greedy is safe. If there's any swap that hurts the solution, greedy is wrong.
+
+That's the whole technique. Slightly more formally:
+
+1. Let `G = (g₁, g₂, …)` be greedy's solution, in the order greedy made its choices.
+2. Let `OPT = (o₁, o₂, …)` be any globally optimal solution. If `G = OPT`, done.
+3. Otherwise, find the first step `k` where they disagree: `g_k ≠ o_k`.
+4. **Swap.** Replace `o_k` with `g_k` in OPT. Call the result `OPT'`. You need to show two things:
+   - `OPT'` is still **feasible** (no constraint broken).
+   - `OPT'` is **no worse** than OPT under the objective.
+5. Repeat at the next disagreement. After finitely many swaps, `OPT'` equals `G`. The objective never got worse along the way, so `G` is also optimal.
+
+If you can carry out the swap-and-show-it's-fine step for *every* possible disagreement, greedy is provably correct. If you find a disagreement where the swap hurts the solution — or breaks feasibility — greedy is wrong, and you should reach for DP instead.
+
+When you suspect greedy works, sketch the swap test *first*. If you can't write it in 30 seconds, distrust the greedy.
+
+## Positive example — activity selection
+
+> **Problem.** You have a list of meetings, each with a start and end time. Pick as many as possible such that no two overlap.
+
+**Greedy rule:** sort meetings by *end time*; walk left to right; take each meeting that doesn't overlap with the last one you took.
+
+Example. Meetings sorted by end time:
 
 ```
-solution = []
-remaining = problem
-while remaining is non-empty:
-    choice = locally_best(remaining)
-    solution.append(choice)
-    remaining = problem minus consequences of choice
-return solution
+[(1,4), (3,5), (0,6), (5,7), (3,9), (5,9), (6,10), (8,11), (8,12), (2,14), (12,16)]
 ```
 
-The `locally_best` function is the algorithm-specific bit. For activity selection: "the activity ending earliest." For Dijkstra: "the unsettled vertex with smallest tentative distance." For Huffman: "the two least-frequent symbols, merged."
-
-## The invariant
-
-> **At the top of every iteration, the partial solution is a *prefix* of some globally optimal solution.**
-
-This invariant is what the [exchange argument](#the-exchange-argument-template) establishes inductively.
-
-## Mechanics with a trace — Activity Selection
-
-> **Problem.** Given activities with start/end times, select max number of mutually non-overlapping.
-
-**Greedy rule:** sort by *end time*; pick the next compatible activity.
-
-Activities (sorted by end): `[(1,4), (3,5), (0,6), (5,7), (3,9), (5,9), (6,10), (8,11), (8,12), (2,14), (12,16)]`.
+Trace:
 
 | step | candidate | last end | accept? | selected |
 |---|---|---|---|---|
-| 0 | (1,4) | -∞ | yes | [(1,4)] |
-| 1 | (3,5) | 4 | start 3 < 4 → no | [(1,4)] |
-| 2 | (0,6) | 4 | no | [(1,4)] |
-| 3 | (5,7) | 4 | yes | [(1,4),(5,7)] |
-| ... | ... | ... | ... | ... |
-| 7 | (8,11) | 7 | yes | [(1,4),(5,7),(8,11)] |
-| ... | ... | ... | ... | ... |
-| 10 | (12,16) | 11 | yes | [(1,4),(5,7),(8,11),(12,16)] |
+| 0 | (1,4)  | -∞ | yes (nothing before)            | [(1,4)] |
+| 1 | (3,5)  | 4  | no — starts at 3, before 4      | [(1,4)] |
+| 2 | (0,6)  | 4  | no — starts at 0, before 4      | [(1,4)] |
+| 3 | (5,7)  | 4  | yes — starts at 5, after 4      | [(1,4),(5,7)] |
+| 7 | (8,11) | 7  | yes                             | [(1,4),(5,7),(8,11)] |
+| 10| (12,16)| 11 | yes                             | [(1,4),(5,7),(8,11),(12,16)] |
 
-Selected: 4 activities. Provably optimal — see derivation below.
+Selected: 4 meetings.
 
-## The exchange argument template — master derivation #11 <a id="the-exchange-argument-template"></a>
+**Why the swap test works here.** Suppose OPT disagrees with greedy at step `k`. Greedy picked `g_k`, the meeting with the *earliest* end time among those still compatible with the first `k-1` picks. OPT picked some other compatible meeting `o_k`. By greedy's rule, `end(g_k) ≤ end(o_k)`.
 
-**The technique.** To prove greedy correct: **show that any optimal solution can be transformed into the greedy one without worsening the objective.** The transformation is an *exchange* — swap a greedy-disagreeing choice in OPT with the greedy choice — and repeat until OPT becomes greedy.
+Now swap: replace `o_k` with `g_k` in OPT.
 
-**General structure.**
+- *Feasible?* Yes. The first `k-1` choices are the same in OPT and greedy (k is the first disagreement), so `g_k` is compatible with them. Any OPT meeting after `o_k` starts strictly after `end(o_k)`, which is ≥ `end(g_k)` — so it's still compatible with `g_k` too.
+- *No worse?* Yes. You replaced one meeting with one meeting; the count stayed the same. So `OPT'` has the same number of meetings as OPT, which is the maximum.
 
-1. Let `G = (g₁, g₂, …)` be greedy's solution (in choice order).
-2. Let `OPT = (o₁, o₂, …)` be any global optimum.
-3. If `G = OPT`, done.
-4. Otherwise, find the first index `k` where they differ: `gₖ ≠ oₖ`.
-5. **Exchange:** show that replacing `oₖ` with `gₖ` in OPT produces another solution OPT' that's:
-   - **Feasible** (constraints still hold), and
-   - **No worse** than OPT (objective ≥ OPT for max problems).
-6. Repeat until OPT becomes G. Objective preserved at every step → G is optimal.
+The swap works for every possible disagreement. Greedy is correct.
 
-**Worked instance — activity selection.**
+This same template proves Dijkstra, Huffman, Kruskal MST, Prim MST, and fractional knapsack. Once you've internalized the swap pattern, every greedy proof in the curriculum follows the same shape.
 
-Greedy picks the *earliest-ending* compatible activity at each step. Suppose OPT differs first at the `k`-th pick: `oₖ` is some activity, `gₖ` is greedy's. By greedy's rule, `end(gₖ) ≤ end(oₖ)`.
+## Negative example — 0/1 knapsack
 
-*Exchange.* Replace `oₖ` with `gₖ` in OPT. Call the result OPT'.
+> **Problem.** You have items, each with a weight and a value. Pick a subset whose total weight is ≤ capacity, maximizing total value. Each item is either taken whole or not at all (no fractions).
 
-*Feasibility.* `gₖ` is compatible with `o₁..oₖ₋₁` (which equal `g₁..gₖ₋₁` since k is the first disagreement, and greedy chose `gₖ` to be compatible with `g₁..gₖ₋₁`). `gₖ` ends *no later* than `oₖ`, so any later OPT activity (starting after `end(oₖ)`) starts after `end(gₖ)` — still compatible.
+A natural greedy: sort items by value-to-weight ratio, take them in order while capacity allows.
 
-*Objective.* OPT' has the *same* number of activities as OPT (one-for-one swap). So OPT' is also optimal.
+Concrete instance. Capacity = 10. Items (value, weight):
 
-After this exchange, OPT' agrees with G on the first `k` choices. Repeat at the next disagreement. After finitely many exchanges, OPT' = G. **G is optimal.** □
+```
+A: value 60, weight 5  → ratio 12
+B: value 100, weight 6 → ratio 16.67
+C: value 120, weight 4 → ratio 30
+```
 
-This template is the canonical proof of greedy correctness across the curriculum. [Dijkstra correctness](../../07_graphs/notes/04_shortest_paths.md#why-dijkstra-works-and-why-it-needs-non-negative-weights), Huffman, Kruskal MST, Prim MST, fractional knapsack — all use exchange-style proofs.
+Greedy by ratio: take C (value 120, weight 4 used, 6 left), take B (value 100, weight 6 used — fits exactly). Total value: 220, weight 10.
 
-When you suspect greedy, *first* try to write the exchange argument. If you can't sketch it in 30 seconds, distrust the greedy and switch to DP.
+But the optimal subset is `{A, B}`: value 60 + 100 = 160 — wait, that's worse. Let me pick a sharper instance.
 
-## Why fast — usually O(n log n)
+Capacity = 10. Items:
 
-A typical greedy: sort the input (O(n log n)) + linear scan with constant-time choice rule (O(n)) = **O(n log n)**.
+```
+A: value 10, weight 5  → ratio 2.0
+B: value 10, weight 5  → ratio 2.0
+C: value 11, weight 6  → ratio 1.83
+```
 
-Some variants use a heap for the "locally best" pick (Dijkstra, Huffman) — O(n log n) overall.
+Greedy by ratio: take A (value 10, weight 5 used, 5 left), then B (value 10, fits exactly). Total: 20.
+
+But also achievable: take A + B → 20. Or take C alone → 11. So greedy wins here. Try harder.
+
+Capacity = 10. Items:
+
+```
+A: value 7, weight 5  → ratio 1.40
+B: value 6, weight 4  → ratio 1.50
+C: value 6, weight 4  → ratio 1.50
+```
+
+Greedy: take B (weight 4, 6 left), take C (weight 4, 2 left), can't take A (needs 5). Total: 12.
+
+Optimal: take A + B = 7 + 6 = 13. Or A + C = 13. Greedy got 12; optimum is 13.
+
+**Why the swap test fails.** Suppose OPT picks A and greedy picks B at step 1. Greedy's claim: `B` has higher ratio. But the swap (`B` for `A`) reduces capacity-after-pick differently — `B` leaves 6 units, `A` leaves 5 units, and the *future* problem changes shape. With only 5 units left after `A`, you can fit `B` (weight 4). With 6 units left after `B`, you can fit `C` (weight 4) but not `A` (weight 5). The swap *isn't free* — it changes what's takeable later, and the change can hurt.
+
+That's the structural reason greedy fails on 0/1 knapsack: the discrete take-it-or-leave-it choice means the local pick rearranges what's reachable downstream in a way that can exclude a better total. The fractional version (you can take any fraction of an item) doesn't have this problem — there, greedy by ratio is optimal, and the swap test goes through cleanly.
+
+## Speed — usually O(n log n)
+
+A typical greedy: sort the input, then walk it once.
+
+- **Sort.** O(n log n) — comparison sort.
+- **Linear pass.** O(n) — constant-time decision per element.
+- **Total.** O(n log n).
+
+Some variants use a heap to extract the locally best element repeatedly (Dijkstra, Huffman). Each extract-min is O(log n), n extracts total → O(n log n) again.
 
 ## Famous wins
 
-| Problem | Greedy rule | Why it works |
-|---|---|---|
-| Activity selection | sort by end time; pick compatible | Exchange |
-| Huffman coding | merge two least-frequent symbols | Tree-leaf exchange |
-| Dijkstra | settle nearest unsettled | Master derivation #12 |
-| Kruskal MST | sort edges; add if non-cycle | Cut property |
-| Prim MST | grow tree by lightest edge | Cut property |
-| Fractional knapsack | sort by value/weight | Exchange |
+| Problem                | Greedy rule                            | Why it works               |
+|------------------------|----------------------------------------|----------------------------|
+| Activity selection     | sort by end time; pick compatible      | swap test (above)          |
+| Huffman coding         | merge two least-frequent symbols       | tree-leaf swap             |
+| Dijkstra               | settle nearest unsettled vertex        | master derivation #12      |
+| Kruskal MST            | sort edges; add if no cycle            | cut property               |
+| Prim MST               | grow tree by lightest crossing edge    | cut property               |
+| Fractional knapsack    | sort by value/weight                   | swap test                  |
 
 ## Famous failures
 
-| Problem | Naive greedy | Why it fails |
-|---|---|---|
-| 0/1 knapsack | by value/weight ratio | Discrete choice; can leave capacity unfilled |
-| Coin change ({1,3,4} for 6) | largest coin first → 4+1+1=3 | Optimal: 3+3=2 |
-| Longest path in DAG | longest edge first | Commits to a path that blocks longer ones |
+| Problem                          | Naive greedy            | Why it fails                                                     |
+|----------------------------------|-------------------------|------------------------------------------------------------------|
+| 0/1 knapsack                     | by value/weight ratio   | discrete choice; local pick blocks better global combo           |
+| Coin change `{1,3,4}` for 6      | largest coin first      | 4+1+1=3 vs optimum 3+3=2                                         |
+| Longest path in a DAG            | longest edge first      | commits to a path that blocks longer ones                        |
 
-These need DP. The structural difference: combinatorial choice space, where local-optimal commits to a future excluding global-optimal alternatives.
+These need DP. The structural common factor: a combinatorial choice where the local pick changes what's reachable later in a way that excludes the global optimum.
 
 ## Recognition triggers
 
 - "Schedule activities / non-overlapping intervals" → sort + greedy.
-- "Min/max with discrete choices and sortable cost" → suspect greedy; prove via exchange.
-- "Path with priority over weighted graph" → Dijkstra/Prim/Kruskal.
-- "Compress with prefix-free codes" → Huffman.
+- "Min/max with discrete choices and a sortable cost" → suspect greedy; verify with the swap test.
+- "Shortest path / min spanning tree on a weighted graph" → Dijkstra / Prim / Kruskal.
+- "Build a prefix-free code" → Huffman.
 
-**Always prove via exchange before coding.** If you can't, switch to DP.
+Always run the swap test before coding. If you can't, switch to DP.
 
 ## Pitfalls
 
-**Trying greedy without a proof.**
-*Why:* silent failure on suboptimal answers. *What to do:* sketch the exchange first.
+**Trying greedy without proof.**
+*Why:* greedy fails silently — wrong answer, no error. *What to do:* sketch the swap test first.
 
 **Wrong sort key.**
-*Why:* greedy's correctness depends on the sort. Activity selection by *start* is wrong; by *end* is correct. *What to do:* the exchange argument dictates the sort.
+*Why:* greedy's correctness depends on the order. Activity selection by *start time* is wrong; by *end time* is correct. *What to do:* let the swap test dictate the sort key — whichever key makes the swap go through.
 
 **Confusing greedy with DP.**
-*Why:* DP considers all sub-options; greedy commits to one. *What to do:* default to DP when uncertain.
+*Why:* DP considers all sub-options at each step; greedy commits to one. *What to do:* default to DP when the swap test won't go through.
 
 **Implementing Dijkstra without a heap.**
-*Why:* O(V²) instead of O((V + E) log V). *What to do:* always use a heap when "locally best" requires min-extraction.
+*Why:* O(V²) instead of O((V + E) log V) — quadratic when you could be near-linear. *What to do:* use a min-heap whenever "locally best" requires extracting the minimum.
 
 ## Real-world
 
-**Network routing** (OSPF) uses Dijkstra — real-time when topology changes.
+**Network routing** (OSPF) uses Dijkstra to recompute shortest paths whenever topology changes — fast enough to run in real time.
 
-**Huffman coding** powers gzip/deflate's inner step (after LZ77, itself a greedy parse).
+**Huffman coding** powers the inner step of gzip and DEFLATE (after LZ77, which is itself a greedy parse).
 
-**Job schedulers** use shortest-job-first (greedy) for minimum average waiting time — provably optimal.
+**Job schedulers** use shortest-job-first (a greedy) to minimize average waiting time — provably optimal under the swap test.
 
-**MST algorithms** (Kruskal/Prim) are used in network design, telecom planning, image segmentation (felzenszwalb), and clustering.
+**MST algorithms** (Kruskal, Prim) underpin network design, telecom backbone planning, image segmentation (Felzenszwalb), and certain clustering algorithms.
 
 ## Cross-references
 
 **Master derivations:**
-- **Owns:** Master derivation #11 — exchange argument template — section "[The exchange argument template](#the-exchange-argument-template)" above.
+- **Owns:** Master derivation #11 — exchange argument (swap test) — section "[The swap test](#the-exchange-argument-template)" above.
 - **Sister/applied:** [Master derivation #12 — Dijkstra correctness](../../07_graphs/notes/04_shortest_paths.md#why-dijkstra-works-and-why-it-needs-non-negative-weights).
 
-**Sister note:** [`02_backtracking.md`](02_backtracking.md) — search-with-pruning, opposite paradigm to greedy.
+**Sister note:** [`02_backtracking.md`](02_backtracking.md) — the opposite paradigm: search everything with pruning, instead of committing once.
 
 **Problems applying greedy:** [`01_jump_game`](../problems/01_jump_game/), [`02_merge_intervals`](../problems/02_merge_intervals/).

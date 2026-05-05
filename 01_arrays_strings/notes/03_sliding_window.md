@@ -4,24 +4,24 @@
 
 ## What this concept is
 
-Sliding window is the answer to the question: *for every contiguous subrange of an array (or string), I want to compute some property — and the brute-force "for each subrange, recompute from scratch" is `Θ(n²)` or worse. Can I reuse the work I did for the previous subrange?*
+Sliding window is the answer to a common question: *for every contiguous subrange of an array (or string), you want to compute some property — and the brute-force "for each subrange, recompute from scratch" is `Θ(n²)` or worse. Can you reuse the work you did for the previous subrange?*
 
-The answer is yes, **if** the property is *monotone with respect to extending or shrinking the range by one element*. When you slide the window one step right, you add one element to the state and remove one from the other side; you don't recompute. The window is two indices `[left, right]`, both moving forward only. Each pointer crosses the array at most once. **Total work: O(n).**
+Yes — **if** the property changes in a predictable, one-direction way when you extend or shrink the range by one element. When you slide the window one step right, you add one element to the running state and remove one from the other side; you don't recompute. The window is two indices `[left, right]`, both moving forward only. Each pointer crosses the array at most once. **Total work: O(n).**
 
-This is two-pointers' twin (same forward-only-monotonic-pointer discipline) but on a different shape: instead of pointers walking *toward* each other from opposite ends, both walk *with* each other across the array, defining a contiguous window between them.
+This is two-pointers' twin (same forward-only pointer discipline) on a different shape: instead of pointers walking *toward* each other from opposite ends, both walk *with* each other across the array, defining a contiguous window between them.
 
 ## First-principles construction
 
-A window `[left, right]` over an array `a` is a contiguous subrange. Maintain a **state** that summarizes what's currently inside the window — the running sum, a count map of characters in the window, the maximum of the window, etc. Two operations:
+A window `[left, right]` over an array `a` is a contiguous subrange. You keep a **state** that summarizes what's currently inside the window — the running sum, a count map of characters in the window, the maximum of the window, whatever the problem demands. Two operations:
 
 ```
 extend_right():    add a[right]   to state; right += 1
 shrink_left():     remove a[left] from state; left += 1
 ```
 
-Both must be O(1) on the chosen state. (If they're not, sliding window does not give O(n) — the state has to be incrementally updatable, which is the entire load-bearing requirement.)
+Both must be O(1) on the chosen state. (If they're not, sliding window does not give O(n) — the state has to be cheaply updatable on each step, which is the entire load-bearing requirement.)
 
-The algorithm walks `right` through the array, calling `extend_right` once per element. Whenever the state breaks a stated invariant, it calls `shrink_left` until the invariant is restored. After every `extend_right`, the window `[left, right]` is *valid* (the invariant holds) and we can record an answer based on it.
+The algorithm walks `right` through the array, calling `extend_right` once per element. Whenever the state breaks a stated invariant, it calls `shrink_left` until the invariant is restored. After every `extend_right`, the window `[left, right]` is *valid* (the invariant holds) and you can record an answer based on it.
 
 ## The invariant
 
@@ -51,38 +51,42 @@ Two pointers, both moving only forward. `left` advanced 3 times; `right` advance
 
 ## Why correct (the invariant + the recording rule)
 
-The inner `while` loop runs until the invariant holds (`distinct ≤ K`). After it exits, the window is valid. We then record the candidate answer `right − left + 1` (or `right − left` if `right` is the next-read index). The recording rule is: *after extending and possibly shrinking, the window is the best valid window ending at this `right`.*
+The inner `while` loop runs until the invariant holds (`distinct ≤ K`). When it exits, the window is valid. You then record the candidate answer `right − left + 1` (or `right − left` if `right` is the next-read index). The recording rule is: *after extending and possibly shrinking, the window is the best valid window ending at this `right`.*
 
 **Why "best valid window ending at right" is the right thing to track.** Any valid window `[l, r]` with `r = right` and `l < left` has been *rejected* by the shrink: we shrank past it because the invariant was broken. Any valid window with `l > left` is a suffix of the current one and shorter. So `[left, right]` is the longest valid window ending at `right`. The answer is the maximum over all `right`.
 
-**Why the shrink is correct.** Shrinking removes `a[left]` from the state and advances `left`. If the state was invalid before, it might become valid after — the invariant is re-checked in the loop guard. The shrink does not skip valid windows: any window we shrank past was also invalid (because the state at that earlier `left` differed only by elements still in the window).
+**Why the shrink is correct.** Shrinking removes `a[left]` from the state and advances `left`. If the state was invalid before, it might become valid now — the invariant is re-checked in the loop guard. The shrink doesn't skip any valid windows: every window it shrank past was also invalid (because the state at that earlier `left` differed only by elements still in the window).
 
 <a id="the-monotonicity-requirement"></a>
-This last claim is the **monotonicity requirement**, and it is the load-bearing assumption of the entire pattern. It's worth stating cleanly:
+### When the shrink rule is allowed
+
+That last claim — "every window we shrank past was also invalid" — is the load-bearing assumption of the entire pattern. To see why it matters, imagine it failed. Then a window we'd already discarded (because it broke the invariant at the time) could become valid again later, and we'd miss it entirely. The whole left-edge-only-moves-right design would be unsound.
+
+The assumption holds whenever the property only ever moves in one direction as the window grows. State this cleanly:
 
 > If a window `[l, r]` violates the invariant, then every window `[l, r']` with `r' ≥ r` (extending right) also violates it.
 
-When the violation is "too many distinct characters," extending right cannot *reduce* the distinct count, so this holds. When the violation is "sum > K with non-negative numbers," extending right cannot reduce the sum. When the elements are arbitrary signs and the invariant is "sum = K," monotonicity *fails* — adding a negative can fix the violation, so the shrink would discard a valid future window. **Sliding window does not work for unbounded-sign sums; use prefix sums + hash instead** ([`04_prefix_sums.md`](04_prefix_sums.md)).
+When the violation is "too many distinct characters," extending right cannot *reduce* the distinct count, so the assumption holds. When the violation is "sum > K with non-negative numbers," extending right cannot reduce the sum. When the elements have arbitrary signs and the invariant is "sum = K," the assumption *fails* — adding a negative can fix the violation, so the shrink would discard a valid future window. **Sliding window does not work for sums where elements can be positive or negative; use prefix sums + hash instead** ([`04_prefix_sums.md`](04_prefix_sums.md)).
 
 ## Why fast — O(n) by counting pointer moves
 
-`right` advances exactly `n` times (once per outer loop iteration, never resets). `left` advances at most `n` times (it never decreases, and it cannot exceed `n`). Each advance does O(1) state work. Total work across the *entire* run, including all inner-loop iterations across all outer-loop iterations: `≤ 2n` pointer moves × O(1) per move = **O(n)**.
+`right` advances exactly `n` times (once per outer loop iteration, never resets). `left` advances at most `n` times (it never decreases, and it can't exceed `n`). Each advance does O(1) state work. Total work across the *entire* run, inner loops included: `≤ 2n` pointer moves × O(1) per move = **O(n)**.
 
-This is the [aggregate amortized argument](../../00_foundations/02_complexity.md#aggregate-amortized-analysis) again. The inner `while` looks nested-quadratic in isolation, but the budget `left` can spend (`≤ n` total advances) is shared across *all* outer iterations. The naive "outer × inner = `n × n`" multiplication is wrong because the inner work is bounded globally, not per-iteration.
+This is the [aggregate amortized argument](../../00_foundations/02_complexity.md#aggregate-amortized-analysis) again — sum the cost across all iterations rather than multiplying outer × inner. The inner `while` looks nested-quadratic in isolation, but the budget `left` can spend (`≤ n` total advances) is shared across *all* outer iterations. The naive "outer × inner = `n × n`" multiplication is wrong because the inner work is bounded globally, not per outer iteration.
 
 ## Variations
 
 **Fixed-size window.** When the window size is exactly `k`, you don't need a `while` loop. Slide the window by one each step: `extend_right(); shrink_left()` if the window grew past `k`. Used for "max sum subarray of length k", "average of windows of size k."
 
-**Counting valid windows.** The number of valid windows ending at the current `right` is `right − left + 1` (every `[l, right]` with `l ∈ [left, right]` is a valid window — they're suffixes of the current one, and validity is preserved when shrinking from the left under monotonicity). Sum across all `right` gives total count. Used for "count subarrays where … holds."
+**Counting valid windows.** The number of valid windows ending at the current `right` is `right − left + 1` (every `[l, right]` with `l ∈ [left, right]` is a valid window — they're suffixes of the current one, and shrinking from the left can't break a property that only moves in one direction). Sum across all `right` and you've got the total count. Used for "count subarrays where … holds."
 
-**"Exactly K" via "at most K" minus "at most K-1".** "Exactly K distinct characters" is *not* monotone. But "at most K" is. So `count_exactly_K = count_at_most_K − count_at_most_(K−1)`. Two sliding-window passes, one subtraction. Generic upgrade: any "exactly N" problem with a corresponding monotone "at most N" admits this trick.
+**"Exactly K" via "at most K" minus "at most K-1".** "Exactly K distinct characters" doesn't behave well under shrinking — adding a character can change the distinct count up or back down. But "at most K" is well-behaved (extending right can only ever raise the distinct count). So `count_exactly_K = count_at_most_K − count_at_most_(K−1)`. Two sliding-window passes, one subtraction. Generic upgrade: any "exactly N" problem with a corresponding well-behaved "at most N" admits this trick.
 
 ## Recognition triggers
 
 - "Longest / shortest / count of contiguous subarray (or substring) such that …"
-- The property is monotone in window length with one sign of elements (sum with non-negatives; distinct count; max/min) — sliding window applies.
-- The property has unbounded-sign elements affecting the metric → switch to prefix sums + hash.
+- The property only moves one direction as the window grows, with one sign of elements (sum with non-negatives; distinct count; max/min) — sliding window applies.
+- The metric depends on elements that can be positive or negative → switch to prefix sums + hash.
 - Fixed window size mentioned ("of length k", "in any 60-second period") → fixed-size variant.
 
 ## Pitfalls
@@ -91,13 +95,13 @@ This is the [aggregate amortized argument](../../00_foundations/02_complexity.md
 *Why:* the most common sliding-window bug is incrementing `left` without subtracting `a[left]` from the state. The window pointers still mark `[left, right]` correctly but the state describes a *different* window — every subsequent invariant check is against the wrong state. *What to do:* always pair `left += 1` with the state update *immediately before* it, so they're impossible to separate.
 
 **Updating the answer in the wrong place.**
-*Why:* recording the answer *inside* the shrink loop captures windows during the broken-invariant transition; recording *before* the shrink captures the broken state itself. Neither is what you want. *What to do:* record exactly once per outer iteration, *after* the inner shrink loop completes (so the window is valid).
+*Why:* recording the answer *inside* the shrink loop captures windows mid-transition (while the invariant is still broken); recording *before* the shrink captures the broken state itself. Neither is what you want. *What to do:* record exactly once per outer iteration, *after* the inner shrink loop completes (so the window is valid).
 
 **Confusing "longest" with "count" update rules.**
 *Why:* "longest" updates with `max(best, right − left + 1)` once per outer iteration. "Count of valid subarrays ending at right" updates with `total += right − left + 1` — every shorter suffix `[l, right]` with `l ∈ [left, right]` is also valid, and this counts them all. Mixing the rules is a silent bug. *What to do:* state explicitly which one the problem asks for before writing the loop.
 
-**Using sliding window when monotonicity fails.**
-*Why:* the discard claim ("every window we shrank past was also invalid") relies on monotonicity. With negatives in "subarray sum = K," shrinking past a valid window is possible. *What to do:* prefix sums + hash map ([`04_prefix_sums.md`](04_prefix_sums.md)) is the right tool — it works regardless of sign, at the cost of `O(n)` extra space.
+**Using sliding window when the property doesn't move in one direction.**
+*Why:* the discard claim ("every window we shrank past was also invalid") relies on the property only ever moving one way as the window grows. With positive and negative elements in "subarray sum = K," shrinking past a valid window is possible. *What to do:* prefix sums + hash map ([`04_prefix_sums.md`](04_prefix_sums.md)) is the right tool — it works regardless of sign, at the cost of `O(n)` extra space.
 
 ## Real-world
 
@@ -110,11 +114,11 @@ TCP's flow control uses a sliding window of bytes-in-flight: the sender may tran
 ## Cross-references
 
 **Master derivations consumed/owned:**
-- **Owns (variable-window half):** Master derivation #17 — sliding-window monotonicity / discard argument.
+- **Owns (variable-window half):** Master derivation #17 — sliding-window discard argument.
 - **Uses:** [aggregate amortized analysis](../../00_foundations/02_complexity.md#aggregate-amortized-analysis) for the O(n) bound.
 
-**Problems applying these ideas:** [`05_longest_substring`](../problems/05_longest_substring/) (variable window, "no repeats" invariant), [`08_minimum_window`](../problems/08_minimum_window/) (variable window, "covers all required chars" invariant), and [`04_stacks_queues/problems/05_sliding_window_max`](../../04_stacks_queues/problems/05_sliding_window_max/) (fixed-size variant with a *non-incrementally-updatable* state — solved with a monotonic deque rather than a count map).
+**Problems applying these ideas:** [`05_longest_substring`](../problems/05_longest_substring/) (variable window, "no repeats" invariant), [`08_minimum_window`](../problems/08_minimum_window/) (variable window, "covers all required chars" invariant), and [`04_stacks_queues/problems/05_sliding_window_max`](../../04_stacks_queues/problems/05_sliding_window_max/) (fixed-size variant where the state can't be cheaply updated on each step — solved with a monotonic deque rather than a count map).
 
 **Sibling note:** [`02_two_pointers.md`](02_two_pointers.md) — same forward-only pointer discipline, opposite-ends shape, different discard argument.
 
-**When sliding window fails:** [`04_prefix_sums.md`](04_prefix_sums.md) handles the unbounded-sign case.
+**When sliding window fails:** [`04_prefix_sums.md`](04_prefix_sums.md) handles the case where elements can be positive or negative.

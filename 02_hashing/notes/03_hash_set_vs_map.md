@@ -4,22 +4,24 @@
 
 ## What this concept is
 
-A **hash set** stores keys without values. A **hash map** stores key→value pairs. They share the same internal machinery — both are open-addressing or chained hash tables under the hood — but expose different APIs. This file answers: *given a problem, how do I decide whether I need a set or a map?* And *when do I want a tree-based map (sorted) instead?*
+Sometimes you just need to know if you've seen something before — you don't need to store any value with it. That's a **set**. When you need to look up a value associated with a key, that's a **map**. The choice affects both memory and code clarity. This note covers when to reach for which.
 
-The choice matters less for asymptotics (both give O(1) expected per operation) than for *correctness* — picking the wrong shape leads to "I have the right idea but I can't quite express it" coding moments where you need a value associated with each key but you're working with a set.
+A **hash set** stores keys without values. A **hash map** stores key→value pairs. They share the same internal machinery — both are open-addressing or chained hash tables under the hood — but expose different APIs.
+
+The choice matters less for asymptotics (both give O(1) expected per operation) than for *correctness* and *expressiveness* — picking the wrong shape leads to "I have the right idea but I can't quite express it" coding moments where you need a value associated with each key but you're working with a set.
 
 ## First-principles construction
 
-Both structures share the [hash table machinery](01_how_hashing_works.md): bucket array, hash function, collision strategy, load factor, equality function. The difference is purely API:
+Both structures share the [hash table machinery](01_how_hashing_works.md): bucket array, hash function, collision strategy, load factor, equality function. The difference is purely in the API:
 
 - **Set:** `add(x)`, `remove(x)`, `x in s`, `len(s)`, iteration. Each entry is just a key.
 - **Map:** `m[k] = v`, `m[k]`, `k in m`, `del m[k]`, `len(m)`, iteration over keys, values, or items. Each entry is `(key, value)`.
 
-A set is mechanically a map with `value = None` (or no value at all, depending on implementation). The constant factor is slightly lower for a set (one fewer field per entry), but the difference is rarely worth optimizing.
+Mechanically, a set is a map with `value = None` (or no value at all, depending on the implementation). The constant factor is slightly lower for a set (one fewer field per entry), but that difference is rarely worth optimizing.
 
 ## The invariant
 
-Both structures preserve: *for every key `k` currently in the structure, the storage location is `h(k) mod m`* (with collision-strategy-specific resolution). Sets just don't carry a value field.
+Both structures preserve: *for every key `k` currently in the structure, the storage location is `h(k) mod m`* (with the collision-strategy-specific resolution). Sets just don't carry a value field.
 
 ## Mechanics with a trace — picking by use case
 
@@ -34,7 +36,7 @@ def has_duplicate(arr):
     return False
 ```
 
-**Why a set:** we only ever ask "is X in the structure?" — we never need a value associated with X. A map would work but waste memory.
+**Why a set:** you only ever ask "is X in the structure?" — you never need a value associated with X. A map would work but waste memory.
 
 ### Map example: "find first non-repeating character"
 
@@ -46,7 +48,7 @@ def first_non_repeating(s):
     return ""
 ```
 
-**Why a map:** the query "is `c` non-repeating" is "does `count[c] == 1`?" — we need the count, not just presence. A set can't answer this; we'd lose the information after the first occurrence.
+**Why a map:** the question "is `c` non-repeating?" reduces to "does `count[c] == 1`?" — you need the count, not just presence. A set can't answer this; you'd lose the count after the first occurrence.
 
 ### The tell: "do I need to remember anything *about* X beyond its existence?"
 
@@ -75,7 +77,7 @@ A set models "is `X` in this collection?" — a yes/no question. A map models "w
 
 Both are O(1) expected per operation by the [bucket-load argument](01_how_hashing_works.md#why-o1-expected-the-bucket-load-argument). The difference between them is constants (set is slightly leaner per entry), not asymptotics.
 
-The interesting trade-off is **hash vs tree**, not set vs map. Tree-based variants give O(log n) *guaranteed* (not just expected) per operation, plus order-aware queries (range, min/max, predecessor). The cost: larger constant factor and worse cache behavior (tree nodes are scattered in heap).
+The interesting trade-off is **hash vs tree**, not set vs map. Tree-based variants give O(log n) *guaranteed* (not just expected) per operation, plus order-aware queries (range, min/max, predecessor). The cost: a larger constant factor and worse cache behavior (tree nodes are scattered across the heap, so each hop risks a cache miss).
 
 ## Variations — sorted maps and multimaps
 
@@ -120,8 +122,8 @@ ms = Counter(arr)        # value → count
 
 ## Pitfalls
 
-**Picking a set when you'll need the value later.**
-*Why:* you discover halfway through that you need to remember something about each element. *What to do:* if there's any chance you'll need a value, start with a map. The memory overhead is small; the rewrite cost if you have to switch is annoying.
+**Picking a set when you'll later need the value.**
+*Why:* you discover halfway through the implementation that you need to remember something about each element. *What to do:* if there's any chance you'll need a value, start with a map. The memory overhead is small; the rewrite cost if you have to switch is annoying.
 
 **Picking a hash variant when order matters.**
 *Why:* hash sets and maps have *no* order guarantee (Python's insertion-order is a Python-specific guarantee, not universal). If your algorithm depends on iterating in sorted order, hash is wrong. *What to do:* use a tree variant if you need sorted iteration; alternatively, sort at iteration time (`sorted(map.items())`) — that's O(n log n) but a one-shot cost.

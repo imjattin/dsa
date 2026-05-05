@@ -1,36 +1,28 @@
 # 07 — Graphs
 
-A graph is the most general data structure for "things related to other things." Trees and linked lists are special cases (a tree is an acyclic connected graph; a linked list is a tree with one branching factor). Almost every system you'll work on can be modeled as a graph: web pages and links, cities and roads, classes and inheritance, processes and dependencies, neurons and synapses, packets and routers.
+Graphs are the most general data structure — almost every system you've used is a graph. Once you can see the graph in a problem (which is the hardest part), BFS and DFS solve a huge fraction of what looks unsolvable.
 
-This module owns *two* master derivations — both load-bearing for the rest of the curriculum:
+Web pages and links, cities and roads, classes and inheritance, packages and dependencies, processes and pipes, neurons and synapses — all graphs. Trees are graphs that don't loop back; linked lists are graphs with a branching factor of one. Once you internalize that, the trick becomes recognizing the graph hiding inside a problem ("the cells of this grid are nodes, neighbors are edges"). Once you've named it as a graph, the algorithm choice is usually obvious: BFS for shortest unweighted paths, DFS for "explore everything," topological sort for "what order can I do these in," Dijkstra for shortest weighted paths.
 
-- **Master derivation #12 — Dijkstra correctness under non-negative weights** ([`notes/04_shortest_paths.md`](notes/04_shortest_paths.md#why-dijkstra-works-and-why-it-needs-non-negative-weights)). The induction-on-pop-order proof, plus the explicit failure mode for negative weights. Cited from network-delay, MST discussion, A\* generalizations.
-- **Master derivation #13 — Topological sort correctness** ([`notes/03_topo_sort.md`](notes/03_topo_sort.md#kahns-correctness)). Both Kahn's (BFS-based) and DFS post-order reverse, with cycle detection as a free byproduct. Cited from course-schedule, build-system discussions, DP-on-DAG.
+## Notes — read in this order
 
-The module also covers BFS and DFS as the two fundamental traversals — every later graph algorithm reduces to one or the other.
+1. [`notes/01_graph_basics.md`](notes/01_graph_basics.md) — adjacency lists vs matrices, what "DAG" and "density" actually mean, and the trick of recognizing implicit graphs (grids, word-ladder, state machines).
+2. [`notes/02_bfs_dfs.md`](notes/02_bfs_dfs.md) — the two fundamental traversals. Why BFS gives you shortest paths in unweighted graphs, and the three-color trick for cycle detection.
+3. [`notes/03_topo_sort.md`](notes/03_topo_sort.md) — Kahn's algorithm and DFS post-order reverse. Cycle detection comes free with both.
+4. [`notes/04_shortest_paths.md`](notes/04_shortest_paths.md) — BFS, Dijkstra, Bellman-Ford, Floyd-Warshall. Includes the proof of why Dijkstra needs non-negative weights, and the explicit failure mode when it doesn't get them.
 
-## Notes
+## Problems — what each one teaches you
 
-- [`notes/01_graph_basics.md`](notes/01_graph_basics.md) — representations (adjacency list vs matrix), terminology (DAG, density, connectedness), implicit graphs.
-- [`notes/02_bfs_dfs.md`](notes/02_bfs_dfs.md) — DFS / BFS fundamentals; the BFS-first-reach-is-shortest proof; three-color cycle detection.
-- [`notes/03_topo_sort.md`](notes/03_topo_sort.md) — Kahn's + DFS post-order reverse. Owns master derivation #13.
-- [`notes/04_shortest_paths.md`](notes/04_shortest_paths.md) — BFS / Dijkstra / Bellman-Ford / Floyd-Warshall. Owns master derivation #12.
+| # | Problem | What it builds |
+|---|---|---|
+| 01 | [Number Of Islands](problems/01_num_islands/) | DFS flood-fill on a grid. Marking visited *at entry* — the bug nobody makes twice. |
+| 02 | [Clone Graph](problems/02_clone_graph/) | "Store before recurse." The pattern that handles cycles in recursive graph traversal. |
+| 03 | [Course Schedule](problems/03_course_schedule/) | Kahn's topological sort. If `processed != n`, there's a cycle — for free. |
+| 04 | [Word Ladder](problems/04_word_ladder/) | BFS on an implicit graph, with a pattern map for O(N · L²) neighbor lookup. |
+| 05 | [Network Delay Time](problems/05_network_delay/) | Dijkstra with lazy deletion — the standard idiom when your priority queue can't decrease-key. |
 
-## Problems
+## Where this fits
 
-| # | Problem | Pattern | Key takeaway |
-|---|---|---|---|
-| 01 | [Number Of Islands](problems/01_num_islands/) | DFS flood-fill on a grid | Implicit graph; mark visited at entry |
-| 02 | [Clone Graph](problems/02_clone_graph/) | Memoized DFS / BFS | "Store before recurse" handles cycles |
-| 03 | [Course Schedule](problems/03_course_schedule/) | Kahn's topological sort | Cycle detection comes free; check `processed == n` |
-| 04 | [Word Ladder](problems/04_word_ladder/) | BFS on implicit graph | Pattern map for O(N × L²) neighbor lookup |
-| 05 | [Network Delay Time](problems/05_network_delay/) | Dijkstra | Lazy deletion of stale heap entries; non-negative weights mandatory |
+Dijkstra's heap is the same heap you built in module 06 — `(distance, vertex)` pairs, lazy deletion of stale entries. Topological sort underwrites DP-on-DAG in module 08; once you have an order, transitions can be evaluated without memoization. The implicit-graph framing reappears in module 09's backtracking problems and in module 10's Word Search II. And the DFS three-color invariant is the foundation of cycle detection in directed graphs everywhere.
 
-## How this module fits in
-
-- **Heap dependency:** Dijkstra uses a min-heap exactly as in [`06_heaps/notes/01_heap_internals.md`](../06_heaps/notes/01_heap_internals.md). Lazy deletion is the standard pattern for the priority-queue-without-decrease-key idiom.
-- **DP-on-DAG** in module 08 builds on master derivation #13 — once you have a topological order on a DAG, DP transitions can be evaluated in that order, removing the need for memoization.
-- **The implicit-graph framing** from `01_graph_basics.md` and `04_word_ladder` is reused in module 09's backtracking problems and in many module-10 problems (e.g., word search II, where the implicit graph is the grid and the trie is the search constraint).
-- The **DFS three-color invariant** from `02_bfs_dfs.md` underpins cycle detection in directed graphs, which appears in module 09's backtracking-with-pruning discussions.
-
-If you're going to read just two notes from this module, read [`03_topo_sort.md`](notes/03_topo_sort.md) and [`04_shortest_paths.md`](notes/04_shortest_paths.md) — the master derivations they own are cited from many later problems.
+If you read just two notes, read topological sort and shortest paths — they're cited from many later problems.

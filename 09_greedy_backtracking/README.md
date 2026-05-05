@@ -1,39 +1,29 @@
 # 09 — Greedy & Backtracking
 
-Two **opposite** philosophies for searching through a space of possibilities:
+Greedy and backtracking are opposite philosophies. Greedy commits to the best local choice and never looks back. Backtracking tries every option and undoes when it hits a dead end. Knowing which one applies — and proving it — separates working solutions from broken ones.
 
-- **Greedy:** make the locally best choice; commit; never look back. Fast (typically O(n log n)), simple, but only works when the problem has structure that makes the local optimum part of *some* global optimum.
-- **Backtracking:** try every choice; undo on failure; recurse. Always works but exponential — pruning is what makes it tractable for `n ≤ 30`.
+Greedy is fast (usually O(n log n) after a sort) and simple, but it only works when the problem has the right structure: when a locally best choice is part of *some* globally optimal solution. The standard way to prove that is the **exchange argument**: assume an optimal solution disagrees with greedy at some step; swap greedy's choice in; show the result is still feasible and no worse; repeat until they match. This proof shape recurs everywhere — Dijkstra, Huffman, Kruskal's MST, activity selection — so the time you spend learning it here pays back across the whole curriculum.
 
-This module owns master derivation #11 — the **exchange argument template** that proves greedy correctness. The template recurs across the curriculum (Dijkstra, Huffman, Kruskal MST, activity selection); learning it here generalizes everywhere.
+Backtracking is the opposite trade. It always works (you literally enumerate everything), but it's exponential. Pruning — cutting off branches the moment you know they can't lead to a valid answer — is what makes it tractable for the small `n` regime where you'd reach for it.
 
-- **Master derivation #11 — exchange argument template** ([`notes/01_greedy.md`](notes/01_greedy.md#the-exchange-argument-template)). The structural proof shape: assume an optimal solution differs from greedy at step k; swap greedy's choice into OPT; show the result is still feasible and no worse; iterate. Cited from Jump Game, Merge Intervals, and many of the heap / graph algorithms in modules 06 and 07.
+The decision rule between them is sharper than it looks: try the exchange argument first. If you can sketch the proof in 30 seconds, greedy is right. If you can't, switch to backtracking (or DP).
 
-The decision rule between greedy and backtracking: **try the exchange argument first**. If you can sketch the proof in 30 seconds, greedy. If you can't, switch to backtracking (or DP).
+## Notes — read in this order
 
-## Notes
+1. [`notes/01_greedy.md`](notes/01_greedy.md) — when greedy works, when it doesn't, and the exchange argument template. This is the most-cited proof shape in the curriculum after structural induction.
+2. [`notes/02_backtracking.md`](notes/02_backtracking.md) — the universal skeleton (state, choices, validity, completion) and the pruning toolkit that makes it run in time.
 
-- [`notes/01_greedy.md`](notes/01_greedy.md) — when greedy works (and when it doesn't); the exchange argument. Owns master derivation #11.
-- [`notes/02_backtracking.md`](notes/02_backtracking.md) — the universal skeleton (state, choices, validity, completion); pruning toolkit.
+## Problems — what each one teaches you
 
-## Problems
+| # | Problem | What it builds |
+|---|---|---|
+| 01 | [Jump Game](problems/01_jump_game/) | Greedy frontier. Track the max reachable index; bail when an index passes it. |
+| 02 | [Merge Intervals](problems/02_merge_intervals/) | Sort + greedy. Sort by start; merge with the previous interval if they overlap. |
+| 03 | [Subsets](problems/03_subsets/) | Backtracking with a `start` index. Every state on the recursion tree is itself a valid subset. |
+| 04 | [Permutations](problems/04_permutations/) | Backtracking with a `used` array. Order matters, so no `start` — track membership instead. |
+| 05 | [Word Search](problems/05_word_search/) | Backtracking on a grid. Mark-and-unmark cells in place to keep memory flat. |
+| 06 | [N-Queens](problems/06_n_queens/) | Constraint pruning at scale. Three sets (one column, two diagonals) give O(1) conflict checks. |
 
-| # | Problem | Pattern | Key takeaway |
-|---|---|---|---|
-| 01 | [Jump Game](problems/01_jump_game/) | Greedy frontier | Track max reachable; bail when surpassed |
-| 02 | [Merge Intervals](problems/02_merge_intervals/) | Sort + greedy | Sort by start; merge with previous if overlap |
-| 03 | [Subsets](problems/03_subsets/) | Backtracking with `start` | Each state IS a valid subset |
-| 04 | [Permutations](problems/04_permutations/) | Backtracking with `used` array | Order matters → no `start`; track membership |
-| 05 | [Word Search](problems/05_word_search/) | Backtracking on grid | Mark / unmark cells in place |
-| 06 | [N-Queens](problems/06_n_queens/) | Backtracking with constraint pruning | Three sets (column, two diagonals) for O(1) conflict checks |
+## Where this fits
 
-## How this module fits in
-
-- The exchange argument is the **single most-cited proof technique** in the curriculum after structural induction. It underwrites greedy correctness for Dijkstra ([master derivation #12](../07_graphs/notes/04_shortest_paths.md)), Huffman, MST algorithms, activity selection, fractional knapsack.
-- Backtracking's "try / undo" pattern reappears in:
-  - DFS on graphs ([`07_graphs/notes/02_bfs_dfs.md`](../07_graphs/notes/02_bfs_dfs.md)) — same pattern, different state.
-  - Trie + word-search-II in module 10 — backtracking with trie-based pruning.
-  - Constraint satisfaction at production scale — sudoku solvers, scheduling, planning.
-- The "subsets" / "permutations" distinction (use `start` vs. `used`) is the foundation for all combinatorial enumeration.
-
-Read [`01_greedy.md`](notes/01_greedy.md) carefully — the master derivation it owns is the most-reused proof shape in the curriculum.
+The exchange argument underwrites the correctness proofs for Dijkstra (module 07), Huffman, Kruskal's MST, fractional knapsack, and activity selection. Backtracking's "try / undo" pattern is exactly DFS with a visited set — same skeleton, different state. The trie + Word Search II problem in module 10 is backtracking with trie-based pruning; the same shape generalizes to any constraint-satisfaction search (sudoku, scheduling, planning). Spend the time on the exchange-argument note — it's the highest-leverage proof technique in the curriculum.
