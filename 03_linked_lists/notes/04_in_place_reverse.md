@@ -4,22 +4,27 @@
 
 ## What this concept is
 
-Reversing a linked list in O(n) time and O(1) space is the most foundational linked-list operation. The trick: **walk the list once, flipping each node's `next` pointer to point at its predecessor instead of its successor.** The challenge: when you overwrite `curr.next`, you lose access to the rest of the list — unless you save it first.
+Reversing a linked list means making every node point backward instead of forward. You can't just flip pointers one node at a time without losing the rest of the list — once you overwrite a `next` pointer, you've lost the reference to the rest of the list. The three-pointer technique solves this by always remembering the next node before you flip the current one.
 
-Three pointers do the work: `prev` (the new successor for the current node), `curr` (the node currently being flipped), and `nxt` (the old successor, saved before overwrite). The pattern is *save → flip → slide*, three lines per iteration.
+Three pointers do the work:
+- `prev` — the new successor for the current node (the node we just flipped, or `null` at the start).
+- `curr` — the node currently being flipped.
+- `nxt` — the old successor of `curr`, saved before we overwrite `curr.next`.
+
+The pattern is *save -> flip -> slide*, three lines per iteration. O(n) time because each node is touched once. O(1) space because there are only three pointer variables.
 
 This is also the building block for "reverse a sublist [m, n]," "reverse in groups of K," "palindrome list" (reverse the second half), and "reorder list." Master the three-pointer idiom and you've solved a third of the linked-list problem space.
 
 ## First-principles construction
 
-The naive instinct is "just walk the list, set each `node.next = previous_node`." But this overwrites the link to the *next* node before you've moved past it, breaking the chain.
+The naive instinct is "just walk the list, set each `node.next = previous_node`." But that overwrites the link to the *next* node before you've moved past it, breaking the chain.
 
 Think mechanically:
 
 - **The current node** is being flipped: its old `next` is replaced with `prev`.
-- **The next iteration's `curr`** must be the *original* `curr.next` (i.e., the old successor) — but that's the very pointer we just overwrote.
+- **The next iteration's `curr`** must be the *original* `curr.next` (the old successor) — but that's the very pointer you just overwrote.
 
-Solution: **save the old successor first**, in a third variable `nxt`. Now we can safely overwrite `curr.next` and still know where to advance `curr` next.
+So you save the old successor first, in a third variable `nxt`. Now you can safely overwrite `curr.next` and still know where to advance `curr` next.
 
 Three pointers, four lines per iteration:
 
@@ -32,20 +37,38 @@ curr = nxt             # advance curr one step forward
 
 After the loop, `prev` is the new head — the formerly-last node, now first in reversed order.
 
+Walked through on `1 -> 2 -> 3 -> null`:
+
+```
+Start:    prev=null, curr=1
+          1 -> 2 -> 3 -> null
+
+After 1:  nxt=2; 1.next=null; prev=1; curr=2
+          null <- 1     2 -> 3 -> null
+
+After 2:  nxt=3; 2.next=1; prev=2; curr=3
+          null <- 1 <- 2     3 -> null
+
+After 3:  nxt=null; 3.next=2; prev=3; curr=null
+          null <- 1 <- 2 <- 3
+
+Loop exits. Return prev = 3 (new head).
+```
+
 ## The invariant
 
 > **At the top of each loop iteration:**
-> - The list `prev → … → null` (walking via `next` pointers) holds the **reversed prefix** — every node we've already flipped.
-> - The list `curr → … → null` (walking via the *original* `next` pointers) holds the **un-flipped suffix** — every node still to process.
+> - The list `prev -> ... -> null` (walking via `next` pointers) holds the **reversed prefix** — every node already flipped.
+> - The list `curr -> ... -> null` (walking via the *original* `next` pointers) holds the **un-flipped suffix** — every node still to process.
 > - The two halves are disjoint (no node belongs to both).
 
 Each iteration moves one node from the suffix to the reversed-prefix. When `curr` is null, the suffix is empty; the reversed-prefix is the entire reversed list, with `prev` as its head.
 
 ## Mechanics with a trace
 
-`list = 1 → 2 → 3 → 4 → null`.
+`list = 1 -> 2 -> 3 -> 4 -> null`.
 
-The forward direction we start with, then the backward direction we end with:
+The forward direction you start with, then the backward direction you end with:
 
 ```mermaid
 graph LR
@@ -60,48 +83,48 @@ graph LR
 
 ```
 Initial:  prev=null   curr=1
-          null        1 → 2 → 3 → 4 → null
+          null        1 -> 2 -> 3 -> 4 -> null
 
 Iter 1:   nxt = curr.next = 2
-          curr.next = prev → 1.next = null
-          prev = curr → prev = 1
-          curr = nxt → curr = 2
-          State:  null ← 1     2 → 3 → 4 → null
+          curr.next = prev   ->  1.next = null
+          prev = curr        ->  prev = 1
+          curr = nxt         ->  curr = 2
+          State:  null <- 1     2 -> 3 -> 4 -> null
                        prev    curr
 
 Iter 2:   nxt = 3
           2.next = 1
           prev = 2
           curr = 3
-          State:  null ← 1 ← 2     3 → 4 → null
+          State:  null <- 1 <- 2     3 -> 4 -> null
                             prev   curr
 
 Iter 3:   nxt = 4
           3.next = 2
           prev = 3
           curr = 4
-          State:  null ← 1 ← 2 ← 3     4 → null
+          State:  null <- 1 <- 2 <- 3     4 -> null
                                  prev  curr
 
 Iter 4:   nxt = null
           4.next = 3
           prev = 4
           curr = null
-          State:  null ← 1 ← 2 ← 3 ← 4     null
+          State:  null <- 1 <- 2 <- 3 <- 4     null
                                       prev  curr
 
 Loop exits (curr = null). Return prev = 4 (new head).
 ```
 
-Four iterations, three pointer writes per iteration, total 12 pointer writes for 4 nodes. O(n).
+Four iterations, three pointer writes per iteration, total 12 pointer writes for 4 nodes. O(n) time because each node gets a constant amount of work.
 
 ## Why it's correct (the invariant + the four lines)
 
-**Establishment.** Before iteration 1: `prev = null`, `curr = head`. The reversed-prefix is empty (correct — we've flipped nothing yet); the un-flipped suffix is the full list. Invariant holds.
+**Establishment.** Before iteration 1: `prev = null`, `curr = head`. The reversed-prefix is empty (correct — nothing's been flipped yet); the un-flipped suffix is the full list. Invariant holds.
 
 **Preservation.** Suppose the invariant holds at the top of iteration *i*. Let `s = curr` (the node to flip this iteration). The four lines:
 
-1. `nxt = curr.next` — save the next in the original suffix (still un-flipped).
+1. `nxt = curr.next` — save the next node in the original suffix (still un-flipped).
 2. `curr.next = prev` — flip `s`'s link to point at the (current) reversed-prefix head.
 3. `prev = curr` — `s` is now the new head of the reversed prefix.
 4. `curr = nxt` — advance `curr` to the next un-flipped node.
@@ -110,13 +133,13 @@ After these: the reversed-prefix grew by one (now ends at `s`); the un-flipped s
 
 **Consequence.** The loop exits when `curr == null`. The un-flipped suffix is empty; the reversed-prefix is the entire list reversed; `prev` is its head.
 
-**Why three pointers, not two.** With only `prev` and `curr`, the line `curr.next = prev` overwrites the link we'd need to advance `curr`. The third pointer `nxt` saves the old successor before the overwrite. **Save before overwrite** is the universal rule for in-place pointer mutation; it's the same rule that makes the [doubly-linked deletion](01_internals.md) safe and the [LRU cache move-to-front](../../02_hashing/problems/04_lru_cache/) correct.
+**Why three pointers, not two.** With only `prev` and `curr`, the line `curr.next = prev` overwrites the link you'd need to advance `curr`. The third pointer `nxt` saves the old successor before the overwrite. **Save before overwrite** is the universal rule for in-place pointer mutation; it's the same rule that makes the [doubly-linked deletion](01_internals.md) safe and the [LRU cache move-to-front](../../02_hashing/problems/04_lru_cache/) correct.
 
 **Termination.** Each iteration, `curr` advances by one (along the original-list pointers, before flipping). The list has `n` nodes; the loop runs `n` iterations, then `curr == null` and exits.
 
 ## Why fast — O(n) time, O(1) space
 
-Each node is touched exactly once. Three pointer assignments per iteration, plus the loop overhead. No allocations. No auxiliary structures. **O(n) time, O(1) extra space.**
+Each node is touched exactly once. Three pointer assignments per iteration, plus the loop overhead — constant work per node. No allocations. No auxiliary structures. O(n) time, O(1) extra space.
 
 The recursive variant (below) achieves the same time but uses O(n) stack space — generally not worth the trade-off.
 
@@ -134,16 +157,16 @@ def reverse(head):
     return new_head
 ```
 
-Trace `reverse(1 → 2 → 3)`:
-- Recurse on `2 → 3`. That recursion returns `3`, with the structure `3 → 2 → null`.
-- Now `head = 1`, `head.next = 2`. The structure rooted at `head.next` is `2 → null` (after the inner recursion completes its work).
-- Set `head.next.next = head` — `2.next = 1`. Structure: `3 → 2 → 1 → null` (almost).
+Trace `reverse(1 -> 2 -> 3)`:
+- Recurse on `2 -> 3`. That recursion returns `3`, with the structure `3 -> 2 -> null`.
+- Now `head = 1`, `head.next = 2`. The structure rooted at `head.next` is `2 -> null` (after the inner recursion completes its work).
+- Set `head.next.next = head` — `2.next = 1`. Structure: `3 -> 2 -> 1 -> null` (almost).
 - Set `head.next = None` — clear `1`'s old next pointer (was `2`).
-- Return `new_head = 3`. Final: `3 → 2 → 1 → null`.
+- Return `new_head = 3`. Final: `3 -> 2 -> 1 -> null`.
 
 The line `head.next.next = head` works because, after the recursive call, `head.next` is now the *tail* of the reversed sublist (it was the head before recursion). Setting *its* `next` to `head` appends `head` at the end of the reversed sublist.
 
-Cost: O(n) time, O(n) stack space. Avoid in production for long lists (Python's default recursion limit is 1000; deep lists overflow).
+Cost: O(n) time, O(n) stack space because each recursive call adds a frame. Avoid in production for long lists (Python's default recursion limit is 1000; deep lists overflow).
 
 ### Reverse a sublist `[m, n]` (1-indexed)
 
@@ -162,13 +185,13 @@ def reverse_between(head, m, n):
     return dummy.next
 ```
 
-This is the **head-insertion** variant: `curr` stays at the (eventual) tail of the reversed section; for each step, take the node *after* `curr` and splice it just *after* `pre` (i.e., at the front of the reversed section).
+This is the **head-insertion** variant: `curr` stays at the (eventual) tail of the reversed section; for each step, take the node *after* `curr` and splice it just *after* `pre` (at the front of the reversed section).
 
 Uses the dummy-head pattern to avoid the "what if `m == 1`?" edge case.
 
 ### Reverse in groups of K
 
-Apply reverse-between repeatedly, K nodes at a time. The full algorithm walks K nodes ahead, reverses that block, links it back, and repeats. O(n) total. Used in "Reverse Nodes in K-Group" — a standard interview problem.
+Apply reverse-between repeatedly, K nodes at a time. The full algorithm walks K nodes ahead, reverses that block, links it back, and repeats. O(n) total because each node still gets a constant amount of work. Used in "Reverse Nodes in K-Group" — a standard interview problem.
 
 ## Recognition triggers
 
@@ -176,9 +199,9 @@ Apply reverse-between repeatedly, K nodes at a time. The full algorithm walks K 
 - "Reverse a section of the list" — head-insertion variant.
 - "Reverse in groups of K" — block-by-block reversal.
 - "Palindrome linked list" — reverse the second half, then compare.
-- "Reorder list" (`L₀ → Lₙ → L₁ → Lₙ₋₁ → …`) — reverse the second half, then merge.
+- "Reorder list" (`L0 -> Ln -> L1 -> Ln-1 -> ...`) — reverse the second half, then merge.
 
-The reverse operation is rarely the *whole* algorithm; it's a building block for the other operations above.
+The reverse operation is rarely the *whole* algorithm; it's a building block for the operations above.
 
 ## Pitfalls
 

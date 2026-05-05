@@ -4,22 +4,22 @@
 
 ## What this concept is
 
-Linked-list code is *plagued* by edge cases on the head: "what if the list is empty?", "what if I'm deleting the first node?", "what if I'm inserting before the head?" Each of these is structurally identical to the same operation on an interior node — but without a previous-pointer to grab onto, the head requires special handling.
+When you insert or delete nodes at the head of a linked list, you need to handle it as a special case because there's no "previous node" to update. The dummy head trick eliminates that special case by giving every real node a predecessor — a fake node sitting in front of the real list.
 
-A **dummy head** (sentinel) eliminates all these special cases by allocating a fake node *before* the real first node. Now every real node has a predecessor; the loops never need to ask "is this the head?"; the logic stays uniform; the code shrinks by 30–50% and gets dramatically less buggy.
-
-This file is short. The trick is small. But every linked-list problem you write benefits from it, and almost every linked-list bug you've ever written would have been prevented by it.
+The result: code stops branching on "is this the head?", loops stay uniform, and most of the bugs that come from forgetting the head case go away. The trick is small. But every linked-list problem you write benefits from it, and almost every linked-list bug you've ever written would have been prevented by it.
 
 ## First-principles construction
 
-Suppose you want to walk a linked list looking for the first node with value `v`, and remove it. Without a dummy:
+Suppose you want to walk a linked list looking for the first node with value `v`, and remove it.
+
+**Without a dummy** — you have two code paths:
 
 ```python
 # Special case: head is the target
 if head and head.val == v:
     return head.next
 
-# Otherwise, find prev of target
+# Otherwise, find the predecessor of the target
 prev = head
 while prev and prev.next:
     if prev.next.val == v:
@@ -29,12 +29,12 @@ while prev and prev.next:
 return head
 ```
 
-Two code paths: one for the head, one for everything else. The head's "predecessor" is the head pointer itself, which has no `.next` interface. So the code branches.
+The head's "predecessor" is the head pointer itself, which has no `.next` interface. So the code branches: one path for the head, one for everything else.
 
-With a dummy:
+**With a dummy** — one code path:
 
 ```python
-dummy = ListNode(0, head)        # fake node before head
+dummy = ListNode(0, head)        # fake node sitting in front of head
 prev = dummy
 while prev.next:
     if prev.next.val == v:
@@ -44,7 +44,7 @@ while prev.next:
 return dummy.next
 ```
 
-One code path. The "predecessor of the head" is now `dummy`; whether the target is the head or somewhere in the middle, the same line `prev.next = prev.next.next` removes it. Return `dummy.next` because the real head may have been removed.
+Now the "predecessor of the head" is `dummy`. Whether the target is the head or somewhere in the middle, the same line `prev.next = prev.next.next` removes it. You return `dummy.next` because the real head may have been removed.
 
 The dummy is allocated once, costs nothing (a single extra node), and absorbs the boundary case.
 
@@ -52,48 +52,48 @@ The dummy is allocated once, costs nothing (a single extra node), and absorbs th
 
 > **`dummy.next` points at the current head of the real list at all times.**
 
-Equivalently: the loop processes the list as if it were `[dummy, head, …]`, and the answer is whatever follows `dummy` after processing.
+Equivalently: the loop processes the list as if it were `[dummy, head, ...]`, and the answer is whatever follows `dummy` after processing.
 
 ## Mechanics with a trace — remove all nodes with value v
 
 `list = [1, 2, 6, 3, 4, 5, 6], v = 6`. Goal: remove all 6s.
 
-Without dummy, you'd first strip leading 6s, then enter the main loop. With dummy:
+Without a dummy, you'd first strip leading 6s, then enter the main loop. With a dummy:
 
 ```
-Initial:  dummy → 1 → 2 → 6 → 3 → 4 → 5 → 6 → null
+Initial:  dummy -> 1 -> 2 -> 6 -> 3 -> 4 -> 5 -> 6 -> null
           prev
 
-Step 1:   prev=dummy, prev.next=1 ≠ 6. Advance prev.
-          dummy → 1 → 2 → 6 → 3 → 4 → 5 → 6 → null
-                  prev
+Step 1:   prev=dummy, prev.next=1 != 6. Advance prev.
+          dummy -> 1 -> 2 -> 6 -> 3 -> 4 -> 5 -> 6 -> null
+                   prev
 
-Step 2:   prev=1, prev.next=2 ≠ 6. Advance prev.
-          dummy → 1 → 2 → 6 → 3 → 4 → 5 → 6 → null
-                       prev
+Step 2:   prev=1, prev.next=2 != 6. Advance prev.
+          dummy -> 1 -> 2 -> 6 -> 3 -> 4 -> 5 -> 6 -> null
+                        prev
 
-Step 3:   prev=2, prev.next=6 = 6. Remove: prev.next = 3. Don't advance prev.
-          dummy → 1 → 2 → 3 → 4 → 5 → 6 → null
-                       prev
+Step 3:   prev=2, prev.next=6 == 6. Remove: prev.next = 3. Don't advance prev.
+          dummy -> 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> null
+                        prev
 
-Step 4:   prev=2, prev.next=3 ≠ 6. Advance prev.
-          dummy → 1 → 2 → 3 → 4 → 5 → 6 → null
-                            prev
+Step 4:   prev=2, prev.next=3 != 6. Advance prev.
+          dummy -> 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> null
+                             prev
 
-(continue; at step k+something, the trailing 6 is removed similarly)
+(continue; a few iterations later, the trailing 6 is removed similarly)
 
-Final:    dummy → 1 → 2 → 3 → 4 → 5 → null
+Final:    dummy -> 1 -> 2 -> 3 -> 4 -> 5 -> null
 
 Return dummy.next = the new head, which is 1 here.
 ```
 
-The loop never special-cases the head; if the original head had been a 6, the very first iteration would have removed it via the same `prev.next = prev.next.next` line.
+The loop never special-cases the head. If the original head had been a 6, the very first iteration would have removed it via the same `prev.next = prev.next.next` line.
 
 ## Why correct (one path through the loop, all cases)
 
-**Establishment.** Construct dummy with `dummy.next = head`. The list-from-`dummy.next` is the original list.
+**Establishment.** Construct the dummy with `dummy.next = head`. The list rooted at `dummy.next` is the original list.
 
-**Preservation.** At each iteration, `prev` is some real node or `dummy`; `prev.next` is the next node to consider. If we remove `prev.next` (it matches), `prev.next` updates to the next-after — `prev` stays as a valid predecessor for the *new* `prev.next`. If we don't remove, we advance `prev`. Either way, `dummy.next` continues to point at the current head of the (possibly-modified) list.
+**Preservation.** At each iteration, `prev` is some real node or `dummy`; `prev.next` is the next node to consider. If you remove `prev.next` (it matches), `prev.next` updates to the next-after — `prev` stays as a valid predecessor for the *new* `prev.next`. If you don't remove, you advance `prev`. Either way, `dummy.next` continues to point at the current head of the (possibly-modified) list.
 
 **Consequence.** When the loop exits (`prev.next == null`), every node has been considered. The list rooted at `dummy.next` is the desired result.
 
@@ -101,7 +101,7 @@ The loop never special-cases the head; if the original head had been a 6, the ve
 
 ## Why fast — same asymptotic, lower constant
 
-Dummy adds a constant overhead — one extra node allocation. The asymptotic cost is unchanged: still O(n) for a single-pass traversal. The constant-factor benefit is fewer branches in the loop body, which helps the CPU's branch predictor and reduces the inner loop's instruction count. In practice, dummy-head code runs *faster* than non-dummy code despite the extra allocation, because the loop is tighter.
+The dummy adds a constant overhead — one extra node allocation. The asymptotic cost is unchanged: still O(n) for a single-pass traversal because each node is visited at most once. The constant-factor benefit is fewer branches in the loop body, which helps the CPU's branch predictor and shrinks the inner loop's instruction count. In practice, dummy-head code runs *faster* than non-dummy code despite the extra allocation, because the loop is tighter.
 
 ## Variations
 
@@ -132,10 +132,10 @@ No null-checks anywhere in the middle. This is the secret to LRU cache code bein
 
 ## Recognition triggers
 
-- The head might be deleted, modified, or replaced → use a dummy.
-- The list might be empty → use a dummy (prevents null-checks in the loop).
-- You're constructing a new list incrementally → use a dummy as the anchor.
-- Doubly linked list with frequent middle-removals → use both head and tail dummies.
+- The head might be deleted, modified, or replaced -> use a dummy.
+- The list might be empty -> use a dummy (prevents null-checks in the loop).
+- You're constructing a new list incrementally -> use a dummy as the anchor.
+- Doubly linked list with frequent middle-removals -> use both head and tail dummies.
 
 ## Pitfalls
 
@@ -155,7 +155,7 @@ No null-checks anywhere in the middle. This is the secret to LRU cache code bein
 
 The **CPython garbage collector** uses sentinel nodes in its generational lists of tracked objects. Each generation is a circular doubly-linked list with a sentinel; "promote this object to the next generation" is `unlink + link-into-other-list`, exactly the dummy-doubly-linked pattern.
 
-The **Linux kernel's `list_head` macro** (mentioned in [`01_internals.md`](01_internals.md)) uses a sentinel pattern: a `LIST_HEAD(my_list)` declares an empty circular doubly-linked list with a sentinel; "is the list empty" is `list.next == &list` (the sentinel is its own neighbor). All list operations are uniform whether the list is empty, has one element, or has many.
+The **Linux kernel's `list_head` macro** (mentioned in [`01_internals.md`](01_internals.md)) uses a sentinel pattern: `LIST_HEAD(my_list)` declares an empty circular doubly-linked list with a sentinel; "is the list empty" is `list.next == &list` (the sentinel is its own neighbor). All list operations are uniform whether the list is empty, has one element, or has many.
 
 In **databases**, sort-merge join often uses sentinel rows at the end of each input ("infinity" rows that can't equal any real key) so the merge loop doesn't need to special-case running off either input. Same trick.
 
