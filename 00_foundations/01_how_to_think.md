@@ -32,7 +32,7 @@ E — Evaluate      (measure cost and consider better)
 
 Steps go in order. You loop backward when something fails: if **M** doesn't turn up a pattern, go back to **U** and look for structure you missed; if **R** finds a bug, go back to **P** (not **I** — patching the code without fixing the plan is how bugs come back).
 
-## Derivation: each step justified
+## The six steps, one at a time
 
 ### U — Understand
 
@@ -40,7 +40,7 @@ Before writing anything, answer these explicitly:
 
 1. **What's the input?** Type, size range, sorted? unique? signed? can it be empty?
 2. **What's the output?** A single value, all valid configurations, modify in place?
-3. **What are the constraints?** `n ≤ 10⁵` lets you get away with O(n log n); `n ≤ 20` is small enough that you can try all subsets. (See [`04_recognition.md`](04_recognition.md) for the full table.)
+3. **What are the constraints?** `n ≤ 10⁵` lets you get away with O(n log n); `n ≤ 20` is small enough that you can try all subsets.
 4. **What are the edge cases?** Empty input. Single element. All elements the same. Already sorted. Reverse sorted. Negatives. A maximum value big enough to overflow a 32-bit int.
 5. **Can you solve a tiny example by hand?** If you can't trace through `n = 3` with pen and paper, you can't write the algorithm.
 
@@ -59,11 +59,9 @@ Pattern recognition is a skill you'll build as you go through this curriculum. F
 
 By the time you finish the curriculum, these questions will be automatic. For now, run through them one by one.
 
-The constraints often confirm the match. `n ≤ 20` plus "all subsets" almost always means trying every subset is fine — that's bitmask DP. `n ≤ 10⁶` plus "subarray sum" means whatever you do has to be linear; the only candidates are sliding window or prefix sums.
+The constraints often confirm the match. `n ≤ 20` plus "all subsets" almost always means trying every subset is fine — that's bitmask DP (covered later — it just means encoding each subset as the bits of an integer). `n ≤ 10⁶` plus "subarray sum" means whatever you do has to be linear; the only candidates are sliding window or prefix sums.
 
 If two patterns seem to fit, pick the one whose correctness is most obvious from the constraints. Don't reach for a greedy approach if you can't explain why it's right; don't reach for sliding window if you can't see why expanding the window in one direction is safe.
-
-For the full pattern catalog, see [`03_patterns.md`](03_patterns.md). For the constraint-to-complexity table, see [`04_recognition.md`](04_recognition.md).
 
 ### P — Plan
 
@@ -119,7 +117,7 @@ This is what separates "got the answer" from "understood the problem."
 
 **U.** Input: array of ints. May contain negatives. Output: length of longest contiguous subarray summing to `k`. Edge cases: empty array → 0; `k = 0` with all zeros (the entire array is the longest); all negatives.
 
-**M.** "Longest contiguous subarray with property" → sliding window? Test: is the property monotone in window length? Sum is *not* monotone with negatives (extending right can decrease the sum). So sliding window is *out*. What's left for "subarray sum"? Prefix sums: `sum(a[l..r]) = P[r+1] − P[l] = k` ⟹ `P[l] = P[r+1] − k`. So for each `r`, ask: *was there an earliest `l` such that `P[l] = P[r+1] − k`?* That's a hash map of prefix-sum-value → earliest-index.
+**M.** "Longest contiguous subarray with property" → sliding window? Test: does the property only break in one direction as the window grows? Sum is *not* monotone with negatives (extending right can decrease the sum, then increase it again). So sliding window is *out*. What's left for "subarray sum"? Prefix sums (a running cumulative-sum array, where `P[k]` is the sum of the first `k` elements): `sum(a[l..r]) = P[r+1] − P[l] = k` ⟹ `P[l] = P[r+1] − k`. So for each `r`, ask: *was there an earliest `l` such that `P[l] = P[r+1] − k`?* That's a hash map of prefix-sum-value → earliest-index.
 
 **P.** Maintain running sum `s = P[r+1]`. Hash map `first_seen` from prefix sum → earliest index. Initialize with `{0: -1}` (the empty prefix has sum 0 at "index −1," before index 0). For each `i ∈ [0, n)`:
 - Update `s += a[i]`.
