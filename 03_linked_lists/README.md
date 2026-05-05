@@ -1,39 +1,33 @@
 # 03 — Linked Lists
 
-A linked list is the simplest data structure that supports **O(1) insert and delete at arbitrary positions** — provided you have a pointer to the position. The cost: no random access (walking to position `i` is O(i)) and significantly worse cache behavior than arrays. As a *primary* data structure, linked lists rarely win in modern code; as a *building block* for hash tables, LRU caches, and OS process queues, they're foundational.
+Linked lists are where pointers and recursion meet. They're rarely the right answer for a real problem (cache locality kills them), but they're constant interview material because they expose whether you understand pointers.
 
-This module is mostly about the four operations that, taken together, solve almost every linked-list problem you'll meet:
+This module is built around four moves that, used in combination, solve almost every linked-list problem you'll ever see:
 
-1. **Pointer mutation with `prev`, `curr`, `nxt`** — the universal idiom for in-place edits ([`notes/04_in_place_reverse.md`](notes/04_in_place_reverse.md)).
-2. **Sentinel (dummy) heads and tails** — the trick that eliminates head-edge-case branching ([`notes/02_dummy_head.md`](notes/02_dummy_head.md)).
-3. **Fast and slow pointers** — Floyd's cycle detection, find-middle, find-duplicate, palindrome ([`notes/03_fast_slow.md`](notes/03_fast_slow.md)).
-4. **Composing primitives** — split + reverse + merge for "reorder list," find-middle + reverse + compare for "palindrome list," etc. ([`problems/05_reorder_list/`](problems/05_reorder_list/)).
+1. **Three-pointer reverse.** Save before you overwrite. Walk `prev`, `curr`, `nxt` carefully and a list flips itself.
+2. **Dummy heads and tails.** A sentinel node at the front lets you treat "insert at head" exactly like "insert in the middle" — no edge case.
+3. **Fast and slow pointers.** Two walkers at different speeds let you find the middle, detect a cycle, and find the cycle's entry — without extra memory.
+4. **Composition.** Hard problems like "reorder list" are just three easy problems glued together: find the middle, reverse the second half, merge them.
 
-This module owns one master derivation that's especially load-bearing for the rest of the curriculum:
+Once you've internalized these four, the rest is just careful pointer hygiene.
 
-- **Master derivation #10 — Floyd's cycle detection: `L + M = kC` and the reset proof** ([`notes/03_fast_slow.md`](notes/03_fast_slow.md#master-derivation-10--the-cycle-entry-math)). The math behind the "reset slow to head, walk both at speed 1, meet at the entry" magic. Cited by Cycle II, by the find-duplicate variant, and by the find-middle phase of Reorder List.
+## Notes — read in this order
 
-## Notes
+1. [`notes/01_internals.md`](notes/01_internals.md) — what a node and a list actually are, and the rare cases where a linked list genuinely beats an array.
+2. [`notes/02_dummy_head.md`](notes/02_dummy_head.md) — the sentinel trick. Once you start using it, you stop writing the "is this the head?" branch entirely.
+3. [`notes/03_fast_slow.md`](notes/03_fast_slow.md) — Floyd's tortoise and hare, and the surprising bit of modular arithmetic that makes "reset slow to head, then walk together" land on the cycle entry.
+4. [`notes/04_in_place_reverse.md`](notes/04_in_place_reverse.md) — three-pointer reverse, the recursive variant, and how to reverse a sublist without breaking the rest.
 
-- [`notes/01_internals.md`](notes/01_internals.md) — what a node and a list actually are; when linked lists genuinely beat arrays (rarely, but importantly).
-- [`notes/02_dummy_head.md`](notes/02_dummy_head.md) — the sentinel pattern that collapses head-edge-cases into the main loop body.
-- [`notes/03_fast_slow.md`](notes/03_fast_slow.md) — Floyd's tortoise-and-hare. Owns master derivation #10.
-- [`notes/04_in_place_reverse.md`](notes/04_in_place_reverse.md) — three-pointer reverse, plus the recursive variant and reverse-sublist generalization.
+## Problems — what each one teaches you
 
-## Problems
+| # | Problem | What it builds |
+|---|---|---|
+| 01 | [Reverse Linked List](problems/01_reverse/) | The three-pointer dance. The first time "save before overwrite" feels natural. |
+| 02 | [Linked List Cycle II](problems/02_cycle_detect/) | Floyd's two-phase trick. Detect, then reset, then meet at the entry. |
+| 03 | [Merge Two Sorted Lists](problems/03_merge_two_sorted/) | Splicing instead of allocating, with a dummy head to remove the edge case. |
+| 04 | [Remove Nth From End](problems/04_remove_nth_from_end/) | Two pointers spaced `n + 1` apart so the slow one lands on the predecessor. |
+| 05 | [Reorder List](problems/05_reorder_list/) | Decomposition as the algorithm: find middle, reverse, merge. |
 
-| # | Problem | Pattern | Key takeaway |
-|---|---|---|---|
-| 01 | [Reverse Linked List](problems/01_reverse/) | Three-pointer reverse | Save before overwrite; return `prev` |
-| 02 | [Linked List Cycle II](problems/02_cycle_detect/) | Floyd's two-phase | Reset slow → walk speed 1 → meet at entry |
-| 03 | [Merge Two Sorted Lists](problems/03_merge_two_sorted/) | Two pointers + dummy head | Splice the smaller of two heads each step |
-| 04 | [Remove Nth From End](problems/04_remove_nth_from_end/) | Two pointers, `n + 1` apart | Land slow at the predecessor of the target |
-| 05 | [Reorder List](problems/05_reorder_list/) | Compose: find middle + reverse + merge | Decomposition is the algorithm |
+## Where this fits
 
-## How this module fits in
-
-- The dummy-head pattern from [`02_dummy_head.md`](notes/02_dummy_head.md) is referenced from [`02_hashing/problems/04_lru_cache`](../02_hashing/problems/04_lru_cache/) (the canonical hash-plus-doubly-linked example) — read it first.
-- Floyd's cycle math from [`03_fast_slow.md`](notes/03_fast_slow.md) underwrites the find-middle technique used in many later modules.
-- The three-pointer reverse from [`04_in_place_reverse.md`](notes/04_in_place_reverse.md) is the foundation for any "in-place transformation" of pointer-linked structures — the same idea (save before overwrite) shows up in tree restructuring, segment-tree updates, and LRU move-to-front.
-
-Read all four notes before tackling Reorder List — that problem composes three of them.
+The dummy-head pattern is what makes the LRU cache in module 02 readable. Floyd's cycle math is the "find the middle" primitive used by everything from palindrome-checking to merge sort on lists. And the three-pointer reverse — really, the "save the next thing before you overwrite the pointer" discipline — shows up in tree restructuring, segment trees, and any move-to-front operation. Read all four notes before tackling Reorder List; that one problem composes three of them.

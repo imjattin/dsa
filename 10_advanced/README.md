@@ -1,41 +1,30 @@
 # 10 — Advanced
 
-Four power tools that show up just often enough to matter:
+Four power tools that don't fit anywhere else: tries (prefix queries), Union-Find (group membership), bit manipulation (parallel CPU operations), and segment trees (dynamic range queries). You won't need all of them every day, but when one fits, it's the difference between O(n²) and O(n log n).
 
-- **Trie** for prefix-keyed lookup (master derivation #16: O(L), not O(n)).
-- **Union-Find** for connectivity (master derivation #15: O(α(n)) ≈ O(1)).
-- **Bit manipulation** for compact state — bitmask DP, XOR cancellation, popcount tricks.
-- **Segment tree** for range queries with updates.
+Each one is a specialist. **Tries** make prefix questions ("does any word start with `pre`?") cost O(L) — the length of the prefix — independent of how many words are in the dictionary. **Union-Find** answers "are these two things in the same group?" and "merge these two groups" in effectively constant time once you add path compression and union-by-rank. **Bit manipulation** lets you encode a subset of up to 64 elements as a single integer and do set operations as one CPU instruction. **Segment trees** generalize prefix sums to the case where the array is changing under you — both queries and updates run in O(log n).
 
-This module owns *two* master derivations — both are surprising results that change how you think about data-structure cost:
+The skill here is *recognition*. Most problems don't need any of these; the ones that do really need them.
 
-- **Master derivation #15 — Union-Find α(n) bound** ([`notes/02_union_find.md`](notes/02_union_find.md#why-an-the-path-compression-potential-argument-sketch)). The proof (sketch) that path compression + union by rank gives effectively constant per-operation cost.
-- **Master derivation #16 — Trie cost is O(|word|), not O(n)** ([`notes/01_trie.md`](notes/01_trie.md#why-ol-one-root-to-leaf-walk)). Why prefix queries are independent of dictionary size.
+## Notes — read in this order
 
-The four data structures here are *occasional* tools — most interview problems don't need them, but the ones that do *really* need them. Recognizing when to reach for each is the skill.
+1. [`notes/01_trie.md`](notes/01_trie.md) — what a trie actually is, why prefix queries are O(L) and not O(n), and where it shows up in production (autocomplete, IP routing).
+2. [`notes/02_union_find.md`](notes/02_union_find.md) — DSU with path compression and union-by-rank. Includes the (sketched) proof that the per-operation cost is bounded by the inverse Ackermann function — effectively constant for any n you'll ever see.
+3. [`notes/03_bit_manipulation.md`](notes/03_bit_manipulation.md) — bitwise operators, XOR cancellation, the `x & -x` low-bit trick, and an introduction to bitmask DP.
+4. [`notes/04_segment_tree.md`](notes/04_segment_tree.md) — range queries with updates, plus lazy propagation when the updates themselves are ranges.
 
-## Notes
+## Problems — what each one teaches you
 
-- [`notes/01_trie.md`](notes/01_trie.md) — prefix-tree internals; insert/search/prefix-search; canonical structure for autocomplete and IP routing. Owns master derivation #16.
-- [`notes/02_union_find.md`](notes/02_union_find.md) — DSU with path compression and union by rank; α(n) sketch. Owns master derivation #15.
-- [`notes/03_bit_manipulation.md`](notes/03_bit_manipulation.md) — bitwise operators, XOR cancellation, `x & -x` low-bit isolation, bitmask DP intro.
-- [`notes/04_segment_tree.md`](notes/04_segment_tree.md) — range-query + range-update structure; lazy propagation.
+| # | Problem | What it builds |
+|---|---|---|
+| 01 | [Implement Trie](problems/01_implement_trie/) | The basics, including the `is_end` flag that distinguishes "this is a complete word" from "this is just a prefix." |
+| 02 | [Word Search II](problems/02_word_search_ii/) | Trie + backtracking. The trie unifies prefix exploration across every dictionary word in one pass. |
+| 03 | [Connected Components](problems/03_connected_components/) | Online connectivity. Each edge runs in α(n) ≈ constant. |
+| 04 | [Single Number](problems/04_single_number/) | XOR cancellation. `a ^ a = 0` makes paired elements vanish. |
+| 05 | [Counting Bits](problems/05_counting_bits/) | DP on bits. `count(i) = count(i / 2) + (i & 1)` — the dynamic-programming view of popcount. |
 
-## Problems
+## Where this fits
 
-| # | Problem | Pattern | Key takeaway |
-|---|---|---|---|
-| 01 | [Implement Trie](problems/01_implement_trie/) | Trie basics | `is_end` flag distinguishes word from prefix |
-| 02 | [Word Search II](problems/02_word_search_ii/) | Trie + backtracking | Unifies prefix exploration across all queries |
-| 03 | [Connected Components](problems/03_connected_components/) | Union-Find | Online connectivity in O(α(n)) per edge |
-| 04 | [Single Number](problems/04_single_number/) | XOR cancellation | `a ^ a = 0` makes pairs vanish |
-| 05 | [Counting Bits](problems/05_counting_bits/) | DP on bits | `count(i) = count(i // 2) + (i & 1)` |
+Tries appear in autocomplete, in IP routing, and in multi-pattern search (Aho-Corasick generalizes them). Union-Find is the kernel of Kruskal's MST and an alternative way to count islands in module 07. Bit manipulation is the foundation of bitmask DP in module 08 — TSP, assignment, set-cover with `n ≤ 20`. Segment trees generalize the prefix-sum idea from module 01 to the dynamic case where the underlying array changes.
 
-## How this module fits in
-
-- **Trie** appears in autocomplete, IP routing, multi-pattern search (Aho-Corasick generalizes it). The "trie + backtracking" combo in `Word Search II` is the canonical multi-search pattern.
-- **Union-Find** is referenced by [`07_graphs/problems/01_num_islands`](../07_graphs/problems/01_num_islands/) (alternative approach) and is the kernel of Kruskal's MST.
-- **Bit manipulation** is the foundation of [bitmask DP in module 08](../08_dynamic_programming/notes/03_classic_patterns.md#power-tool--bitmask-dp) — TSP, assignment problems, set-cover with N ≤ 20.
-- **Segment tree** generalizes [`01_arrays_strings/notes/04_prefix_sums.md`](../01_arrays_strings/notes/04_prefix_sums.md) to the dynamic case (with updates).
-
-This is the last content module. The two master derivations it owns (#15 and #16) close out the catalog of 17 — every load-bearing proof in the curriculum is now in its canonical home.
+This is the last content module. By the end, every load-bearing proof technique used in the curriculum has been derived once in its canonical home.

@@ -1,34 +1,27 @@
 # 02 — Hashing
 
-The hash map is the most-used data structure in production software. Almost every system at every scale — caches, databases, compilers, schedulers, the kernel — has at least one hash map sitting at the core of its hot path. Understanding *why* it's O(1) (not just *that* it is) and *when* the worst case bites (and how production systems prevent that) is what this module gives you.
+The hash map is the single most-used data structure in production code. Half the algorithms in this curriculum are "do the slow thing, but with a hash map." This module covers the internals so you understand when "O(1) lookup" is true and when it isn't.
 
-The two master derivations this module owns are unusually load-bearing for the rest of the curriculum:
+You'll see what's actually inside a hash map (a bucket array, a hash function, a collision strategy, a load factor), why the average-case lookup is constant, and what happens in the worst case when an attacker — or a bad hash function — feeds you colliding keys. You'll also pick up the eight idioms that cover almost every hash-map use you'll ever write: set membership, frequency counts, group-by, secondary indexes, memoization, two-pass setup, prefix-sum-plus-hash, and rolling state.
 
-- **Master derivation #7 — bucket-load argument** ([`notes/01_how_hashing_works.md`](notes/01_how_hashing_works.md#why-o1-expected-the-bucket-load-argument)). The expected-O(1) per operation, derived. Cited from every problem README that uses a hash map and from each of the three language guides.
-- **Master derivation #8 — adversarial collisions and seed randomization** ([`notes/04_collisions_and_attacks.md`](notes/04_collisions_and_attacks.md#mechanics-with-a-trace--the-2011-attack)). The worst-case O(n) and how production systems prevent it (Python's `PYTHONHASHSEED`, Java's HashMap treeify, Rust's SipHash).
+If you skip the internals, every "this is O(1)" claim later in the curriculum will read as a hand-wave. If you read them, every `dict[k]` and `unordered_map.find()` will carry the right intuition.
 
-If you skip these two derivations, every "hash table is O(1)" claim in the rest of the curriculum reads as a hand-wave. With them, every `dict[k]` and `unordered_map.find()` carries the right intuition.
+## Notes — read in this order
 
-## Notes
+1. [`notes/01_how_hashing_works.md`](notes/01_how_hashing_works.md) — what a hash map actually is, and why expected lookup is O(1). The bucket-load argument lives here, and the rest of the curriculum cites it.
+2. [`notes/02_using_hash_maps.md`](notes/02_using_hash_maps.md) — the eight idioms. Once you can name the idiom you're using, you'll recognize it on the next problem.
+3. [`notes/03_hash_set_vs_map.md`](notes/03_hash_set_vs_map.md) — when you want a set, when you want a map, and when neither — when a sorted tree is what you actually need.
+4. [`notes/04_collisions_and_attacks.md`](notes/04_collisions_and_attacks.md) — what goes wrong when keys collide on purpose. Includes the 2011 hash-flood attack and how Python, Java, and Rust each defend against it.
 
-- [`notes/01_how_hashing_works.md`](notes/01_how_hashing_works.md) — what's actually inside a hash map: bucket array, hash function, collision strategy, load factor, equality function. Owns master derivation #7.
-- [`notes/02_using_hash_maps.md`](notes/02_using_hash_maps.md) — eight idioms (set membership, frequency map, group-by, secondary index, memoization, two-pass, prefix-sum-plus-hash, rolling state hash) covering ~95% of hash-map problems.
-- [`notes/03_hash_set_vs_map.md`](notes/03_hash_set_vs_map.md) — when to pick set vs map vs sorted-tree variants.
-- [`notes/04_collisions_and_attacks.md`](notes/04_collisions_and_attacks.md) — adversarial inputs, the 2011 hash-flood attack, modern defenses. Owns master derivation #8.
+## Problems — what each one teaches you
 
-## Problems
+| # | Problem | What it builds |
+|---|---|---|
+| 01 | [Group Anagrams](problems/01_group_anagrams/) | The group-by-derived-key reflex: compute a canonical form, hash it, append. |
+| 02 | [Top K Frequent Elements](problems/02_top_k_frequent/) | When the key range is bounded, you can beat heap-based top-K with bucket sort. |
+| 03 | [Longest Consecutive Sequence](problems/03_longest_consecutive/) | The "only walk from a sequence start" filter that turns O(n²) into O(n). |
+| 04 | [LRU Cache](problems/04_lru_cache/) | Two structures wired together — hash map plus doubly linked list — each O(1). The pattern shows up everywhere caching does. |
 
-| # | Problem | Pattern | Key takeaway |
-|---|---|---|---|
-| 01 | [Group Anagrams](problems/01_group_anagrams/) | Group-by-derived-key | Compute a canonical form, hash it |
-| 02 | [Top K Frequent Elements](problems/02_top_k_frequent/) | Frequency map + bucket sort | Bounded-key-range escape from comparison-sort wall |
-| 03 | [Longest Consecutive Sequence](problems/03_longest_consecutive/) | Set with start-filter | Only walk from sequence-starts → O(n) |
-| 04 | [LRU Cache](problems/04_lru_cache/) | Hash + doubly linked list | Two structures, each O(1), wired together |
+## Where this fits
 
-## How this module fits in
-
-- The bucket-load argument here is **the** justification used by every hash-map problem in modules 01, 04, 05, 07, 08, 10 — Two Sum, Subarray Sum K, Group Anagrams, hash-based BFS, etc.
-- The adversarial-collision discussion is also cited in each language guide's hash-table row, so users know whether the language they're picking randomizes seeds (Python yes, C++ no, JS yes-in-modern-V8).
-- The LRU Cache problem is referenced from any later module that touches caching — its hash-plus-linked-list pattern is the foundation for many "two-structures-wired-together" designs.
-
-Read [`01_how_hashing_works.md`](notes/01_how_hashing_works.md) and [`04_collisions_and_attacks.md`](notes/04_collisions_and_attacks.md) carefully. The other two notes and the four problems are downstream of those two.
+The bucket-load argument is the justification for every hash-map use in modules 01, 04, 05, 07, 08, and 10 — Two Sum, Subarray Sum K, Group Anagrams, hash-based BFS, you name it. The collision discussion is cited from each language guide so you know which languages randomize their seeds (Python yes, modern V8 yes, C++ no). And the LRU pattern reappears every time you need two structures cooperating to give you O(1) on operations that neither could give you alone.
