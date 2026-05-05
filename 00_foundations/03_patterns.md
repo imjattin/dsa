@@ -324,4 +324,4 @@ Recognition cheat sheet by constraint and phrasing: [`04_recognition.md`](04_rec
 
 ## Recap
 
-These 14 patterns cover the vast majority of interview problems you'll encounter. What you're building is a mental checklist: when you read a new problem, run through the list of situations above and find the one that fits. The rest is execution. Each pattern has a proof technique that justifies why discarding parts of the search space is safe — these are the "why it works" arguments embedded in each section above. The deep dives in module-specific notes flesh out each pattern with more examples and edge cases.
+These 14 patterns cover the vast majority of interview problems you'll encounter. What you're building is a mental checklist: when you read a new problem, run through the list of situations above and find the one that fits. The rest is execution. Each pattern has a small argument — a swap, an invariant, a halving — that justifies why skipping parts of the search space is safe; those are the "why it works" paragraphs embedded in each section above. The deep dives in module-specific notes flesh out each pattern with more examples and edge cases.
