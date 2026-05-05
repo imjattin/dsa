@@ -4,11 +4,13 @@
 
 ## What this concept is
 
-A monotonic stack is a stack with a discipline: **its elements (or the values at the indices it stores) are kept in monotone order — strictly increasing or strictly decreasing — at all times.** Whenever a newly-arriving element would break the monotonicity, *pop until it doesn't*. The popped elements are *resolved* in the process: the new element is the answer (or contributes to the answer) for each popped one.
+You have an array of daily temperatures. For each day, you want to know: how many days until a warmer day? Brute force: for each day, scan forward until you find a warmer one. Worst case O(n²) — every day might have to look across the whole rest of the array. The monotonic stack solves this in O(n) by maintaining a stack of *unresolved* days — days that haven't found their warmer future yet. When a new day arrives, it resolves every unresolved day on the stack that's colder than it.
 
-The pattern unlocks **O(n) solutions to a class of problems that look like O(n²)**: "next greater element," "previous smaller," "largest rectangle in histogram," "trapping rain water" (alternative approach), "stock spans," "sum of subarray minimums," "daily temperatures." The unifying insight: each element is *pushed once and popped once* across the entire run of the algorithm — total work is O(n) by [aggregate amortization](../../00_foundations/02_complexity.md#aggregate-amortized-analysis).
+A monotonic stack is a stack with a discipline: **its elements (or the values at the indices it stores) stay in monotone order — strictly increasing or strictly decreasing — at all times.** Whenever a newly-arriving element would break the monotonicity, *pop until it doesn't*. The popped elements are *resolved* in the process: the new element is the answer (or contributes to the answer) for each popped one.
 
-This file owns master derivation #9 — the proof that the inner `while`'s pop iterations sum to ≤ n across all outer iterations, even though they look nested.
+The pattern unlocks **O(n) solutions to a class of problems that look like O(n²)**: "next greater element," "previous smaller," "largest rectangle in histogram," "trapping rain water" (alternative approach), "stock spans," "sum of subarray minimums," "daily temperatures." The unifying insight: each element is *pushed once and popped once* across the entire run of the algorithm — total work is O(n).
+
+This file owns master derivation #9 — the proof that the inner `while`'s pop iterations sum to at most `n` across all outer iterations, even though they look nested.
 
 ## First-principles construction
 
@@ -39,7 +41,7 @@ def template(arr, comparison):
 
 The new element about to be processed is `arr[i]`. The inner `while` pops every "non-conforming" top — i.e., every index `j` whose value would break monotonicity given `arr[i]`. Each such `j` finds *its* answer: `arr[i]` is the *first* element after `j` that violates `j`'s candidate role.
 
-After the inner loop, all surviving stack elements are still monotone with respect to `arr[i]`. We push `i`. Invariant restored.
+After the inner loop, all surviving stack elements are still monotone with respect to `arr[i]`. You push `i`. Invariant restored.
 
 ## Mechanics with a trace — Next Greater Element { #mechanics-with-a-trace--next-greater-element }
 
@@ -70,7 +72,7 @@ Walk through `[2, 1, 3, 0, 5]`:
 
 Final: `res = [3, 3, 5, 5, -1]`. Index 4 is never popped because nothing follows it; its `res[4]` remains -1.
 
-**Counting the work.** Total pushes: 5 (one per `i`). Total pops: 4 (indices 0, 1, 2, 3 each popped once; index 4 stays). Inner-while iterations summed across the outer loop: 4. **Not 4 × 5 = 20.** The inner loop is not "n iterations per outer iteration" — it's *budget-bounded globally* by the total pop count, which is ≤ n.
+**Counting the work.** Total pushes: 5 (one per `i`). Total pops: 4 (indices 0, 1, 2, 3 each popped once; index 4 stays). Inner-while iterations summed across the outer loop: 4. **Not 4 × 5 = 20.** The inner loop is not "n iterations per outer iteration" — it's *budget-bounded globally* by the total pop count, which is at most `n`.
 
 ## Why correct (the discard-on-pop is justified)
 
@@ -78,21 +80,16 @@ Final: `res = [3, 3, 5, 5, -1]`. Index 4 is never popped because nothing follows
 
 **Preservation.** At iteration `i`, the stack is monotone (decreasing for next-greater). The inner `while` pops every `j` with `arr[j] < arr[i]`. For each such `j`:
 
-- `i` is the *next* index after `j` (because we process in order).
+- `i` is the *next* index after `j` (because you process in order).
 - `arr[j] < arr[i]`, so `i` *is* a "greater element" appearing after `j`.
 - *No earlier `i' < i` was a next-greater for `j`*: because `j` is in the stack, no earlier `i' < i` triggered a pop of `j`, which means `arr[i'] ≤ arr[j]` for all `i' ∈ (j, i)` that were processed. Therefore `i` is the *nearest* next-greater for `j`. Record `res[j] = arr[i]`.
 
-After popping, the surviving stack elements all have values `≥ arr[i]` (their values are larger; that's why they weren't popped). Pushing `i` extends the stack while preserving monotonicity (all values above `arr[i]` were popped; `arr[i]` is now the smallest at the top of the remaining stack — wait, that's increasing not decreasing — let me re-check).
+After popping, the surviving stack elements all have values ≥ `arr[i]` (their values are larger; that's why they weren't popped). Pushing `i` extends the stack while preserving monotonicity.
 
-Hmm — for next-greater with decreasing stack: stack values decrease top → bottom. Wait. Let me reconsider. `[0, 1]` has values `[2, 1]` (top of stack is index 1 with value 1). Bottom value 2, top value 1. So the order *bottom-to-top* is decreasing 2 → 1. Equivalently, *top-to-bottom* is increasing 1 → 2.
+A quick sanity check on direction: for next-greater the stack values are decreasing *bottom-to-top* (values get smaller as you go up). Equivalently, the *top* of the stack is always the most recent un-resolved index, with the smallest value among un-resolved indices. When `arr[i]` arrives:
 
-When we encounter `arr[i] = 3 > arr[stack[-1]] = 1`, we pop. Then `arr[stack[-1]] = 2 < 3`, pop again. Stack now empty. Push `i`. Stack is `[2]` with value 3.
-
-So the invariant should be stated as: **bottom-to-top of stack is decreasing** (values get smaller as we go up). Equivalently, the *top* of the stack is always the most recent un-resolved index, with the smallest value among un-resolved indices.
-
-Re-stating: the stack holds *un-resolved* indices, with the top being the most recently pushed (smallest-value among them, since larger values would have been popped to resolve them). When `arr[i]` arrives:
-- If `arr[i] > arr[top]`, top is resolved (its next-greater is i). Pop. Repeat.
-- If `arr[i] ≤ arr[top]`, all stack elements are still un-resolved (none of them has had a next-greater yet — including the top, because `arr[i]` isn't strictly greater than its value). Push `i` to wait for *its* future resolver.
+- If `arr[i] > arr[top]`, the top is resolved (its next-greater is `i`). Pop. Repeat.
+- If `arr[i] ≤ arr[top]`, all stack elements are still un-resolved (none has had a next-greater yet — including the top, because `arr[i]` isn't strictly greater than its value). Push `i` to wait for *its* future resolver.
 
 The invariant is preserved.
 
@@ -116,7 +113,7 @@ Total work  ≤  n × O(1) [outer]  +  n × O(1) [inner pops]
             =  O(n).
 ```
 
-This is the [aggregate amortization](../../00_foundations/02_complexity.md#aggregate-amortized-analysis) argument: the inner work *looks* nested, but its *total* across all outer iterations is bounded by `n`, not by `n × n`. The naive "outer × inner = n × n" multiplication is wrong because the inner work is bounded *globally*, not per-iteration.
+This is the [aggregate amortized argument](../../00_foundations/02_complexity.md#aggregate-amortized-analysis) — "amortized" here just means *averaged across all the operations the algorithm performs.* The inner work *looks* nested, but its *total* across all outer iterations is bounded by `n`, not by `n × n`. The naive "outer × inner = n × n" multiplication is wrong because the inner work is bounded *globally*, not per-iteration.
 
 The bound is **tight**: there are inputs that force exactly `n` pops (e.g., monotonically decreasing then a single max — every element gets popped). So O(n) is also Ω(n).
 
@@ -141,9 +138,9 @@ def largest_rectangle(heights):
     return best
 ```
 
-When we pop `top`:
-- `i` is the *next-smaller-right* of `top` (that's why we're popping).
-- After the pop, `stack[-1]` (or -1 if empty) is the *previous-smaller-left* (everything between was popped earlier *because* they were larger than `top`; they can't be in `top`'s rectangle).
+When you pop `top`:
+- `i` is the *next-smaller-right* of `top` (that's why you're popping).
+- After the pop, `stack[-1]` (or -1 if empty) is the *previous-smaller-left* — everything between was popped earlier *because* it was larger than `top`, so it can't be in `top`'s rectangle.
 - Width = `i − stack[-1] − 1`; height = `heights[top]`.
 
 The sentinel `0` at the end ensures every remaining bar gets popped at termination (since `0` is smaller than all real bar heights).
@@ -174,7 +171,7 @@ The general signal: for each element you want to find a *bound* defined by the n
 *Why:* without the trailing `0`, bars not popped during the main loop don't get their rectangle computed. *What to do:* append a `0` to `heights` before iterating (or post-loop, drain the stack with `i = n` as the right boundary).
 
 **Off-by-one in width = `i − stack[-1] − 1`.**
-*Why:* `stack[-1]` after the pop is the previous smaller's index; the rectangle's left bar is one *past* it (because stack[-1] itself is *strictly smaller* and can't be part of `top`'s rectangle). Width = i − stack[-1] − 1. Trace on `[2, 1, 2]` to verify.
+*Why:* `stack[-1]` after the pop is the previous smaller's index; the rectangle's left bar is one *past* it (because `stack[-1]` itself is *strictly smaller* and can't be part of `top`'s rectangle). Width = `i − stack[-1] − 1`. Trace on `[2, 1, 2]` to verify.
 
 ## Real-world
 

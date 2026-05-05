@@ -4,20 +4,22 @@
 
 ## What this concept is
 
-A **deque** (double-ended queue) supports O(1) push and pop at *both* ends. Combined with the [monotonic discipline](02_monotonic_stack.md) from the previous note, it solves "sliding window maximum / minimum" — and a few related "best in last K elements" streaming problems — in **O(n)** total. The same problem with a heap is O(n log K); the deque wins by a factor of `log K`.
+A deque (double-ended queue) lets you add and remove from both ends in O(1). It's more flexible than a stack (one end only) or queue (different ends). The main use case in this curriculum: the sliding window maximum — you need to efficiently track the maximum in a window as it slides across an array.
+
+The setup: you have an array of `n` numbers and a window of size `k`. The window starts at the left, slides one step at a time, and at each step you want the max of the values inside it. Brute force: re-scan the window every step — O(nk). With a heap: O(n log k). With a monotonic deque: O(n) flat.
 
 The discipline: maintain a *monotonic deque* of indices. Two extra rules vs. a plain monotonic stack:
 
-1. **Window expiration.** When the front of the deque is older than `K` positions, evict it from the front.
+1. **Window expiration.** When the front of the deque is older than `k` positions, evict it from the front.
 2. **Both-end pops.** Stale fronts pop from the front; non-conforming backs pop from the back.
 
-The pattern unlocks O(n) on a class of problems that look at first glance like O(nK).
+The pattern unlocks O(n) on a class of problems that look at first glance like O(nk).
 
 ## First-principles construction
 
 Take a [monotonic stack](02_monotonic_stack.md) (which can pop from one end) and add a second pop direction. The structure becomes a deque (Python's `collections.deque`, C++'s `std::deque`, hand-rolled in JS).
 
-Why the two-end pop is needed: in a sliding window of size K, the candidate-maxima list has *two* ways an entry can become irrelevant — it's *dominated* (a larger value entered the window after it) *or* it's *expired* (it fell out of the window because the window slid past). Stack popping handles domination; deque front-popping handles expiration.
+Why the two-end pop is needed: in a sliding window of size `k`, the candidate-maxima list has *two* ways an entry can become irrelevant — it's *dominated* (a larger value entered the window after it) *or* it's *expired* (it fell out of the window because the window slid past). Stack popping handles domination; deque front-popping handles expiration.
 
 ```python
 from collections import deque
@@ -46,7 +48,7 @@ def max_sliding_window(nums, k):
 > 2. **Monotone:** the values at the indices in the deque are *strictly decreasing* from front to back.
 > 3. **Maxima:** the value at the front is the *maximum* of the current window.
 
-The two pop steps maintain (1) and (2); (3) follows mechanically from (2) (the largest value among the deque entries, all in the window, sits at the front).
+The two pop steps maintain (1) and (2); (3) follows mechanically from (2) — the largest value among the deque entries, all in the window, sits at the front.
 
 ## Mechanics with a trace — sliding window max
 
@@ -79,11 +81,11 @@ The deque never holds more than `k` elements at any time (often far fewer). The 
 
 3. **Push `i`.** All values above `nums[i]` (popped from back) are gone; `nums[i]` is the new smallest at the back. Monotonicity preserved.
 
-4. **Output.** Once `i ≥ k − 1` (window is full-size), `nums[dq[0]]` is the max of `nums[i − k + 1 .. i]` by invariant (3).
+4. **Output.** Once `i ≥ k − 1` (the window is full-size), `nums[dq[0]]` is the max of `nums[i − k + 1 .. i]` by invariant (3).
 
 **Why dominance is justified.** If `nums[j] ≤ nums[i]` for some `j < i`, then for *every* future window that contains both `j` and `i`, `nums[i]` is at least as large — `j` cannot be the max. And every future window containing `j` *must* contain `i` (since windows slide forward and `j < i`). So `j` is forever-dominated; safe to discard.
 
-**Why the deque (not a stack) is needed.** Domination is one-sided (newer values dominate older); but expiration affects the *front* (oldest index falls out first). A stack only pops from one end; we need both.
+**Why the deque (not a stack) is needed.** Domination is one-sided (newer values dominate older); but expiration affects the *front* (oldest index falls out first). A stack only pops from one end; you need both.
 
 **Termination.** Outer loop runs `n` times.
 
@@ -91,9 +93,9 @@ The deque never holds more than `k` elements at any time (often far fewer). The 
 
 This is master derivation #9 from [`02_monotonic_stack.md`](02_monotonic_stack.md#why-fast--master-derivation-9-push-once-pop-once), generalized to two ends.
 
-Each index is **pushed exactly once** (in iteration `i`'s `dq.append(i)`). Each index is **popped at most once** across the entire run — either from the front (expiration) or from the back (domination), but never twice. Pushes: `n`; pops (front + back combined): ≤ `n`. Total work: ≤ 2n inner-loop iterations across the whole algorithm. Plus `n` outer iterations of constant work. Total: O(n).
+Each index is **pushed exactly once** (in iteration `i`'s `dq.append(i)`). Each index is **popped at most once** across the entire run — either from the front (expiration) or from the back (domination), but never twice. Pushes: `n`; pops (front + back combined): at most `n`. Total work: at most `2n` inner-loop iterations across the whole algorithm. Plus `n` outer iterations of constant work. Total: O(n).
 
-This is **strictly better than the heap-based solution's O(n log K)**: the heap needs O(log K) per insertion *and* O(log K) per stale-entry cleanup. The deque does both in O(1) amortized.
+This is **strictly better than the heap-based solution's O(n log k)**: the heap needs O(log k) per insertion *and* O(log k) per stale-entry cleanup. The deque does both in O(1) on average.
 
 For "max in window," deque dominates heap. For more general weighted / custom-comparator cases, heap is easier to extend.
 
@@ -103,7 +105,7 @@ For "max in window," deque dominates heap. For more general weighted / custom-co
 
 **Both max and min in a window simultaneously.** Two deques — one decreasing for max, one increasing for min. Both update independently. Used in "longest subarray with `max − min ≤ k`."
 
-**Variable-size sliding window with deque-tracked extremum.** The window size isn't fixed at `K`; instead, both `left` and `right` advance based on a condition involving the running max. The deque tracks the max; the window's left advances when the condition is violated.
+**Variable-size sliding window with deque-tracked extremum.** The window size isn't fixed at `k`; instead, both `left` and `right` advance based on a condition involving the running max. The deque tracks the max; the window's left advances when the condition is violated.
 
 **0-1 BFS** uses a deque for graph search where edges have weights 0 or 1: push `0`-weight neighbors to the front, `1`-weight to the back. Maintains a "distance-sorted" frontier without a heap.
 
@@ -120,7 +122,7 @@ For "max in window," deque dominates heap. For more general weighted / custom-co
 *Why:* without `while dq and dq[0] <= i - k: dq.popleft()`, old indices stay in the deque. The front might no longer be in the window; reporting it gives a stale max. *What to do:* always do the front-pop before the back-pop in the outer loop body.
 
 **Comparing values instead of indices.**
-*Why:* if we stored values instead of indices, the expiration check (`dq[0] <= i - k`) doesn't work — we don't know how old each value is. *What to do:* store indices; access values as `nums[dq[front/back]]`.
+*Why:* if you stored values instead of indices, the expiration check (`dq[0] <= i - k`) doesn't work — you don't know how old each value is. *What to do:* store indices; access values as `nums[dq[front/back]]`.
 
 **Using `<` vs `≤` on the back-pop.**
 *Why:* `<= nums[i]` (with equality) is fine — equals are dominated and can be safely removed. `< nums[i]` (strict) keeps equals in the deque, which works but is slightly wasteful (the deque has more entries; the answer is the same). *What to do:* `<=` for tighter deque size.
